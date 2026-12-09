@@ -5,7 +5,7 @@ Work through the steps in order. Each step is small enough for one focused sessi
 Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents can already use the tool while the UI is built), steps 8 to 12 build the frontend, step 13 polishes and packages.
 
 - [x] [01 Project skeleton](01-skeleton.md)
-- [ ] [02 Database schema and persistence](02-schema.md)
+- [x] [02 Database schema and persistence](02-schema.md)
 - [ ] [03 Authentication, users and API tokens](03-auth-users.md)
 - [ ] [04 Projects and members](04-projects.md)
 - [ ] [05 Tickets API](05-tickets.md)

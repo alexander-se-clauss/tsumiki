@@ -23,7 +23,8 @@
 
 ## Backend tests
 
-- Integration tests run against a real PostgreSQL via Testcontainers (shared container, reused across test classes). No H2.
+- Integration tests run against a real PostgreSQL via Testcontainers (one container per JVM, shared by all test contexts). No H2.
+- Annotate with `@IntegrationTest` (full context) or `@PersistenceTest` (JPA slice, rolled back per test). Create rows owned by other features with `TestData` (plain SQL), since their entities are package-private.
 - Service tests cover business rules and authorization (member vs non-member vs admin).
 - Controller tests (`MockMvc` or `WebTestClient`) cover status codes, validation errors, auth (session, bearer, CSRF) and JSON shape.
 - ArchUnit tests guard the module boundaries (see `docs/architecture.md`).

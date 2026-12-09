@@ -1,5 +1,6 @@
 package dev.tsumiki;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.base.DescribedPredicate;
@@ -46,12 +47,19 @@ class ArchitectureTest {
             .should(accessEntitiesOrRepositoriesOfAnotherFeature())
             .allowEmptyShould(true);
 
+    @ArchTest
+    static final ArchRule entitiesAndRepositoriesArePackagePrivate = classes()
+            .that(ENTITY_OR_REPOSITORY)
+            .should().notBePublic();
+
     private static ArchCondition<JavaClass> accessEntitiesOrRepositoriesOfAnotherFeature() {
         return new ArchCondition<>("depend on entities or repositories of another feature") {
             @Override
             public void check(JavaClass origin, ConditionEvents events) {
                 origin.getDirectDependenciesFromSelf().stream()
                         .filter(d -> ENTITY_OR_REPOSITORY.test(d.getTargetClass()))
+                        // framework supertypes such as JpaRepository belong to no feature
+                        .filter(d -> d.getTargetClass().getPackageName().startsWith("dev.tsumiki."))
                         .filter(d -> !feature(d.getTargetClass()).equals(feature(origin)))
                         .forEach(d -> events.add(SimpleConditionEvent.satisfied(d, d.getDescription())));
             }

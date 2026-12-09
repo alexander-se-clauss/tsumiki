@@ -59,6 +59,7 @@ mcp/       MCP adapter (optional, switch: tsumiki.mcp.enabled)
 
 - **Services** are the only public API of a feature. They take an `Actor` (id, login, type, admin) as first parameter, perform authorization (project membership), run in a transaction and return immutable **view records**. Input comes as **command records**.
 - **Entities and repositories are package-private** to their feature. Cross-feature access goes through the other feature's public service.
+- Entities reference other rows **by id only** (`Long projectId`, `Long epicId`, ...), no JPA associations. Shared enums needed below the features (`UserType`) live in `common`.
 - `web` and `mcp` are **adapters**: they translate HTTP/MCP into service calls and must not touch entities or repositories.
 - **`mcp` is isolated and replaceable**: nothing outside `mcp` may depend on it, it only uses public services, views and commands, and it is switched off with `tsumiki.mcp.enabled=false`. Another adapter (for example a CLI) could be added the same way.
 - ArchUnit tests enforce these rules (see step 1 for the skeleton, extended per step):
