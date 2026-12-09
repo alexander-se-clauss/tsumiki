@@ -29,11 +29,11 @@ test('smoke: project, ticket, board, comment and agent token', async ({ page }) 
     await dialog.getByLabel('Key').fill(projectKey)
     await dialog.getByLabel('Name').fill(`Smoke ${suffix}`)
     await dialog.getByRole('button', { name: 'Create' }).click()
-    await expect(page.getByRole('heading', { name: `Smoke ${suffix}` })).toBeVisible()
+    await expect(page.getByRole('button', { name: new RegExp(`Smoke ${suffix}`) })).toBeVisible()
   })
 
   await test.step('create and start a sprint', async () => {
-    await page.getByRole('tab', { name: 'Backlog' }).click()
+    await page.getByRole('link', { name: 'Backlog' }).click()
     await page.getByRole('button', { name: 'Create sprint' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
     await page.getByRole('button', { name: 'Start sprint' }).click()

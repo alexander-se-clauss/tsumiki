@@ -40,11 +40,14 @@ export function InlineCreate({ projectKey, sprintId }: Props) {
         }}
         error={Boolean(errorText)}
         helperText={errorText}
-        slotProps={{ htmlInput: { 'aria-label': 'New task title' } }}
+        slotProps={{
+          htmlInput: { 'aria-label': 'New task title' },
+          input: { disableUnderline: true },
+        }}
         variant="standard"
         size="small"
         fullWidth
-        sx={{ mt: 1 }}
+        sx={{ px: 2, py: 0.75, '& .MuiInputBase-root:focus-within': { color: 'text.primary' } }}
       />
     </form>
   )

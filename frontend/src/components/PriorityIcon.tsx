@@ -6,10 +6,10 @@ import { Tooltip } from '@mui/material'
 import { label, type Priority } from './ticketMeta'
 
 const ICONS = {
-  URGENT: { Icon: KeyboardDoubleArrowUp, color: '#dc2626' },
-  HIGH: { Icon: KeyboardArrowUp, color: '#ea580c' },
-  MEDIUM: { Icon: DragHandle, color: '#ca8a04' },
-  LOW: { Icon: KeyboardArrowDown, color: '#2563eb' },
+  URGENT: { Icon: KeyboardDoubleArrowUp, color: '#d0453a' },
+  HIGH: { Icon: KeyboardArrowUp, color: '#d97a2b' },
+  MEDIUM: { Icon: DragHandle, color: '#b5b1ab' },
+  LOW: { Icon: KeyboardArrowDown, color: '#4f8fc0' },
 }
 
 export function PriorityIcon({ priority }: { priority: Priority }) {
@@ -17,7 +17,10 @@ export function PriorityIcon({ priority }: { priority: Priority }) {
   const text = `${label(priority)} priority`
   return (
     <Tooltip title={text}>
-      <Icon fontSize="small" sx={{ color, verticalAlign: 'middle' }} aria-label={text} />
+      <Icon
+        sx={{ fontSize: 18, color, verticalAlign: 'middle', flexShrink: 0 }}
+        aria-label={text}
+      />
     </Tooltip>
   )
 }

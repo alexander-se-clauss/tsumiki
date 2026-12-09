@@ -103,7 +103,7 @@ describe('ticket page', () => {
     const user = userEvent.setup()
     renderApp('/t/APP-1')
 
-    expect(await screen.findByText(/Status: BACKLOG → ANALYSIS/)).toBeInTheDocument()
+    expect(await screen.findByText(/Status: Backlog → Analysis/)).toBeInTheDocument()
     expect(screen.getByText('Agent findings')).toBeInTheDocument()
     // Admins may delete any user comment, but only edit their own.
     expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument()

@@ -33,6 +33,7 @@ import {
 } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
+import { PageHeader } from '../../components/PageHeader'
 import { UserLabel } from '../../components/UserLabel'
 
 /** Project name and description, members, and (for admins) deleting the project. */
@@ -40,6 +41,7 @@ export function SettingsTab({ project }: { project: ProjectView }) {
   const { data: me } = useMeQuery()
   return (
     <Stack spacing={5} sx={{ maxWidth: 720 }}>
+      <PageHeader title="Settings" />
       <ProjectForm project={project} />
       <Members projectKey={project.key} />
       {me?.admin && <DeleteProject projectKey={project.key} />}

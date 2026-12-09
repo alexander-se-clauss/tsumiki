@@ -5,6 +5,7 @@ import { useLoginMutation } from '../../api/api'
 import { baseApi } from '../../api/baseApi'
 import { useAppDispatch } from '../../app/hooks'
 import { ErrorAlert } from '../../components/ErrorAlert'
+import { Logo } from '../../components/Logo'
 import { useDocumentTitle } from '../../components/useDocumentTitle'
 
 type LocationState = { from?: Location } | null
@@ -32,9 +33,12 @@ export function LoginPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
-      <Paper component="form" onSubmit={submit} sx={{ p: 4, width: '100%', maxWidth: 360 }}>
-        <Stack spacing={2}>
-          <Typography variant="h1">Tsumiki</Typography>
+      <Paper component="form" onSubmit={submit} sx={{ p: 4, width: '100%', maxWidth: 380 }}>
+        <Stack spacing={2.5}>
+          <Stack spacing={1.5} sx={{ alignItems: 'flex-start', pb: 0.5 }}>
+            <Logo size={32} />
+            <Typography variant="h1">Sign in to Tsumiki</Typography>
+          </Stack>
           {wrongCredentials ? (
             <Alert severity="error">Wrong login or password.</Alert>
           ) : (

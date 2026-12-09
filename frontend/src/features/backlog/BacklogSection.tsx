@@ -51,23 +51,44 @@ export function BacklogSection({ projectKey, sprint, plannedSprints, filters, po
   const rows = data ? visibleTickets(data.items, filters) : []
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start', mb: 1 }}>
-        <Box sx={{ flex: 1 }}>
-          <Typography variant="h3" component="h2">
-            {sprint ? sprint.name : 'Backlog'}
-            {sprint?.state === 'ACTIVE' && (
-              <Typography component="span" color="primary" sx={{ ml: 1, fontWeight: 500 }}>
-                Active
+    <Paper sx={{ mb: 2.5, overflow: 'hidden' }}>
+      <Stack
+        direction="row"
+        spacing={1.5}
+        sx={{ alignItems: 'center', px: 2, py: 1.25, minHeight: 52, bgcolor: 'grey.50' }}
+      >
+        <Typography variant="h2" sx={{ whiteSpace: 'nowrap' }}>
+          {sprint ? sprint.name : 'Backlog'}
+        </Typography>
+        {sprint?.state === 'ACTIVE' && (
+          <Typography
+            component="span"
+            variant="caption"
+            sx={{
+              px: 0.75,
+              py: 0.25,
+              borderRadius: 1,
+              fontWeight: 600,
+              color: 'primary.main',
+              bgcolor: 'rgba(224, 69, 43, 0.08)',
+            }}
+          >
+            Active
+          </Typography>
+        )}
+        <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+          {[sprint && sprintDates(sprint), data && countText(tickets.length)]
+            .filter(Boolean)
+            .join(' · ')}
+        </Typography>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          {sprint?.goal && (
+            <Tooltip title={sprint.goal}>
+              <Typography variant="body2" noWrap>
+                {sprint.goal}
               </Typography>
-            )}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {[sprint && sprintDates(sprint), data && countText(tickets.length)]
-              .filter(Boolean)
-              .join(' · ')}
-          </Typography>
-          {sprint?.goal && <Typography sx={{ mt: 0.5 }}>{sprint.goal}</Typography>}
+            </Tooltip>
+          )}
         </Box>
         {sprint && (
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -96,13 +117,15 @@ export function BacklogSection({ projectKey, sprint, plannedSprints, filters, po
         )}
       </Stack>
       {error ? (
-        <ErrorAlert error={error} />
+        <Box sx={{ p: 2 }}>
+          <ErrorAlert error={error} />
+        </Box>
       ) : !data ? (
         <LoadingSkeleton rows={3} />
       ) : (
         <>
           {data.total > data.items.length && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="text.secondary" sx={{ px: 2, pt: 1 }}>
               Showing the first {data.items.length} of {data.total} tickets.
             </Typography>
           )}
@@ -112,9 +135,10 @@ export function BacklogSection({ projectKey, sprint, plannedSprints, filters, po
                 ref={provided.innerRef}
                 {...provided.droppableProps}
                 sx={{
-                  minHeight: 48,
-                  borderRadius: 1,
-                  bgcolor: snapshot.isDraggingOver ? 'action.hover' : undefined,
+                  minHeight: 44,
+                  borderTop: 1,
+                  borderColor: 'divider',
+                  bgcolor: snapshot.isDraggingOver ? 'grey.50' : undefined,
                 }}
               >
                 {rows.map((ticket, index) => (
@@ -122,7 +146,11 @@ export function BacklogSection({ projectKey, sprint, plannedSprints, filters, po
                 ))}
                 {provided.placeholder}
                 {rows.length === 0 && !snapshot.isDraggingOver && (
-                  <Typography color="text.secondary" sx={{ py: 1.5, textAlign: 'center' }}>
+                  <Typography
+                    color="text.secondary"
+                    variant="body2"
+                    sx={{ py: 1.5, textAlign: 'center' }}
+                  >
                     {emptyText(sprint, tickets.length > 0)}
                   </Typography>
                 )}
@@ -171,28 +199,30 @@ function TicketRow({ ticket, index }: { ticket: TicketSummary; index: number }) 
           onClick={() => navigate(`/t/${ticket.key}`)}
           sx={{
             alignItems: 'center',
-            px: 1,
-            py: 0.75,
+            px: 2,
+            minHeight: 40,
             borderBottom: 1,
             borderColor: 'divider',
             bgcolor: 'background.paper',
             cursor: 'pointer',
-            boxShadow: snapshot.isDragging ? 3 : undefined,
-            '&:hover': { bgcolor: 'action.hover' },
+            boxShadow: snapshot.isDragging ? '0 8px 24px rgba(28, 27, 26, 0.12)' : undefined,
+            '&:hover': { bgcolor: 'grey.50' },
           }}
         >
           <TypeIcon type={ticket.type} />
-          <TicketKey ticketKey={ticket.key} />
+          <Box sx={{ width: 72, flexShrink: 0 }}>
+            <TicketKey ticketKey={ticket.key} />
+          </Box>
           <Typography noWrap sx={{ flex: 1 }}>
             {ticket.title}
           </Typography>
-          {ticket.epic && <EpicChip epic={ticket.epic} />}
+          {ticket.epic && <EpicChip epic={ticket.epic} maxWidth={220} />}
           <PriorityIcon priority={ticket.priority} />
-          <Box sx={{ width: 22 }}>
+          <Box sx={{ width: 24, display: 'flex' }}>
             {ticket.assignee && (
               <Tooltip title={ticket.assignee.name}>
                 <span>
-                  <UserAvatar user={ticket.assignee} />
+                  <UserAvatar user={ticket.assignee} size={24} />
                 </span>
               </Tooltip>
             )}

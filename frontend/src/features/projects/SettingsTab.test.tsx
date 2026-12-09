@@ -46,7 +46,7 @@ describe('project settings', () => {
     const user = userEvent.setup()
     renderApp('/p/APP/settings')
 
-    const list = await screen.findByRole('list')
+    const list = await within(await screen.findByRole('main')).findByRole('list')
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
     expect(within(list).getByText('Deactivated')).toBeInTheDocument()
 

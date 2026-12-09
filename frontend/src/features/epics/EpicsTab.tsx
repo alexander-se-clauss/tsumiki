@@ -1,7 +1,6 @@
 import {
   Button,
   Paper,
-  Stack,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +15,7 @@ import { listPolling, useListEpicsQuery } from '../../api/api'
 import { EpicProgress } from '../../components/EpicProgress'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
+import { PageHeader } from '../../components/PageHeader'
 import { PriorityIcon } from '../../components/PriorityIcon'
 import { StatusChip } from '../../components/StatusChip'
 import { TicketKey } from '../../components/TicketKey'
@@ -30,11 +30,15 @@ export function EpicsTab({ projectKey }: { projectKey: string }) {
 
   return (
     <>
-      <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 2 }}>
-        <Button variant="outlined" onClick={() => setCreating(true)}>
-          Create epic
-        </Button>
-      </Stack>
+      <PageHeader
+        title="Epics"
+        meta={epics && (epics.length === 1 ? '1 epic' : `${epics.length} epics`)}
+        actions={
+          <Button variant="outlined" onClick={() => setCreating(true)}>
+            Create epic
+          </Button>
+        }
+      />
       {error ? (
         <ErrorAlert error={error} />
       ) : !epics ? (
@@ -48,11 +52,11 @@ export function EpicsTab({ projectKey }: { projectKey: string }) {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Key</TableCell>
-                <TableCell sx={{ width: '35%' }}>Title</TableCell>
+                <TableCell sx={{ width: 90 }}>Key</TableCell>
+                <TableCell>Title</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell>Priority</TableCell>
-                <TableCell sx={{ width: '25%' }}>Progress</TableCell>
+                <TableCell sx={{ width: 240 }}>Progress</TableCell>
                 <TableCell>Assignee</TableCell>
               </TableRow>
             </TableHead>
@@ -67,7 +71,7 @@ export function EpicsTab({ projectKey }: { projectKey: string }) {
                   <TableCell>
                     <TicketKey ticketKey={epic.key} />
                   </TableCell>
-                  <TableCell>{epic.title}</TableCell>
+                  <TableCell sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{epic.title}</TableCell>
                   <TableCell>
                     <StatusChip status={epic.status} />
                   </TableCell>
@@ -77,7 +81,7 @@ export function EpicsTab({ projectKey }: { projectKey: string }) {
                   <TableCell>
                     <EpicProgress progress={epic.progress} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell sx={{ maxWidth: 180 }}>
                     <UserLabel user={epic.assignee} />
                   </TableCell>
                 </TableRow>

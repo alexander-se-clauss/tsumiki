@@ -1,4 +1,4 @@
-import { MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Box, Divider, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useListSprintsQuery, type TicketDetail, type UpdateTicketCommand } from '../../api/api'
 import { formatDateTime } from '../../components/format'
@@ -26,8 +26,22 @@ type Props = {
 export function TicketSidebar({ ticket, projectKey, saving, onSave }: Props) {
   const isEpic = ticket.type === 'EPIC'
   return (
-    <Paper sx={{ p: 2 }}>
-      <Stack spacing={2}>
+    // The fields read as plain values; their outline only appears on hover and focus.
+    <Paper
+      sx={{
+        p: 1.5,
+        position: 'sticky',
+        top: 0,
+        bgcolor: 'grey.50',
+        borderColor: 'grey.100',
+        '& .MuiOutlinedInput-root': { bgcolor: 'transparent' },
+        '& .MuiOutlinedInput-root:not(:hover):not(.Mui-focused) .MuiOutlinedInput-notchedOutline': {
+          borderColor: 'transparent',
+        },
+        '& .MuiOutlinedInput-root:hover': { bgcolor: 'background.paper' },
+      }}
+    >
+      <Stack spacing={1.5}>
         <TextField
           select
           label="Status"
@@ -82,6 +96,7 @@ export function TicketSidebar({ ticket, projectKey, saving, onSave }: Props) {
             onChange={(sprintId) => onSave({ sprintId })}
           />
         )}
+        <Divider />
         <Field label="Reporter">
           <UserLabel user={ticket.reporter} />
         </Field>
@@ -128,11 +143,11 @@ function SprintSelect({ projectKey, value, disabled, onChange }: SprintSelectPro
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
+    <Box sx={{ px: 1.75 }}>
       <Typography variant="caption" color="text.secondary" component="div">
         {label}
       </Typography>
       <Typography component="div">{children}</Typography>
-    </div>
+    </Box>
   )
 }

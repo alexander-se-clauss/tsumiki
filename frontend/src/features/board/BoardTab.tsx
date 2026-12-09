@@ -1,5 +1,14 @@
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd'
-import { Box, Button, FormControlLabel, Link, Stack, Switch, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  FormControlLabel,
+  Link,
+  Stack,
+  Switch,
+  Tooltip,
+  Typography,
+} from '@mui/material'
 import type { SerializedError } from '@reduxjs/toolkit'
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import { useState } from 'react'
@@ -13,8 +22,9 @@ import {
 } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { ErrorSnackbar } from '../../components/ErrorSnackbar'
-import { sprintDates } from '../../components/format'
+import { daysLeft, sprintDates } from '../../components/format'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
+import { PageHeader } from '../../components/PageHeader'
 import { STATUSES } from '../../components/ticketMeta'
 import { CompleteSprintDialog } from '../backlog/CompleteSprintDialog'
 import { visibleTickets } from '../backlog/planning'
@@ -37,8 +47,8 @@ export function BoardTab({ projectKey }: { projectKey: string }) {
   const active = sprints.find((s) => s.state === 'ACTIVE')
   if (!active) {
     return (
-      <Box sx={{ py: 6, textAlign: 'center' }}>
-        <Typography variant="h3" component="h2" sx={{ mb: 1 }}>
+      <Box sx={{ py: 10, textAlign: 'center' }}>
+        <Typography variant="h1" component="h2" sx={{ mb: 1 }}>
           No active sprint
         </Typography>
         <Typography color="text.secondary">
@@ -94,38 +104,53 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
     }
   }
 
+  const items = data?.items ?? []
+  const done = items.filter((t) => t.status === 'DONE').length
+  const meta = [
+    sprintDates(sprint),
+    sprint.endDate && daysLeft(sprint.endDate),
+    data && `${done}/${items.length} done`,
+  ].filter(Boolean)
+
   return (
     <>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start', mb: 2 }}>
-        <Box sx={{ flex: 1 }}>
-          <Typography variant="h3" component="h2">
-            {sprint.name}
-          </Typography>
-          {sprintDates(sprint) && (
-            <Typography variant="body2" color="text.secondary">
-              {sprintDates(sprint)}
-            </Typography>
-          )}
-          {sprint.goal && <Typography sx={{ mt: 0.5 }}>{sprint.goal}</Typography>}
-        </Box>
-        <Button variant="outlined" onClick={() => setCompleting(true)} disabled={!data}>
-          Complete sprint
-        </Button>
-      </Stack>
-      <Stack direction="row" spacing={1.5} sx={{ mb: 2, alignItems: 'center' }}>
+      <PageHeader
+        title={sprint.name}
+        meta={
+          <Stack direction="row" sx={{ gap: 1.5, alignItems: 'baseline', minWidth: 0 }}>
+            <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+              {meta.join(' · ')}
+            </Box>
+            {sprint.goal && (
+              <Tooltip title={sprint.goal}>
+                <Typography noWrap sx={{ color: 'text.primary', minWidth: 0 }}>
+                  {sprint.goal}
+                </Typography>
+              </Tooltip>
+            )}
+          </Stack>
+        }
+        actions={
+          <Button variant="outlined" onClick={() => setCompleting(true)} disabled={!data}>
+            Complete sprint
+          </Button>
+        }
+      >
         <SearchFilter />
         <AssigneeFilter projectKey={projectKey} />
         <EpicFilter projectKey={projectKey} />
         <FormControlLabel
           label="Only my tickets"
+          sx={{ mx: 0.5, '& .MuiFormControlLabel-label': { typography: 'body2' } }}
           control={
             <Switch
+              size="small"
               checked={assignee === 'me'}
               onChange={(e) => setFilter('assignee', e.target.checked ? ['me'] : [])}
             />
           }
         />
-      </Stack>
+      </PageHeader>
       {error ? (
         <ErrorAlert error={error} />
       ) : !data ? (
@@ -133,7 +158,7 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
       ) : (
         <>
           {data.items.length === 0 && (
-            <Typography color="text.secondary" sx={{ mb: 1 }}>
+            <Typography color="text.secondary" sx={{ mb: 1.5 }}>
               This sprint has no tickets yet. Plan tickets into it in the{' '}
               <Link component={RouterLink} to={`/p/${projectKey}/backlog`}>
                 backlog
@@ -142,16 +167,17 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
             </Typography>
           )}
           {data.total > data.items.length && (
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               Showing the first {data.items.length} of {data.total} tickets.
             </Typography>
           )}
           <DragDropContext onDragStart={() => setDragging(true)} onDragEnd={drop}>
-            <Stack direction="row" spacing={1}>
+            {/* The lanes fill the rest of the window; only the lanes scroll (one scroll parent for dnd). */}
+            <Box sx={{ flex: 1, minHeight: 0, display: 'flex', gap: 1 }}>
               {STATUSES.map((status) => (
                 <BoardLane key={status} status={status} tickets={lanes[status]} />
               ))}
-            </Stack>
+            </Box>
           </DragDropContext>
         </>
       )}

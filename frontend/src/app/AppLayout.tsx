@@ -1,84 +1,312 @@
-import AccountCircle from '@mui/icons-material/AccountCircle'
+import Add from '@mui/icons-material/Add'
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
+import FlagOutlined from '@mui/icons-material/FlagOutlined'
+import FormatListBulleted from '@mui/icons-material/FormatListBulleted'
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
+import TableRowsOutlined from '@mui/icons-material/TableRowsOutlined'
+import UnfoldMore from '@mui/icons-material/UnfoldMore'
+import ViewKanbanOutlined from '@mui/icons-material/ViewKanbanOutlined'
 import {
   Alert,
-  AppBar,
   Box,
-  Container,
-  IconButton,
+  Button,
+  ButtonBase,
+  Divider,
   Link,
+  List,
+  ListItemButton,
+  ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
-  Select,
-  Toolbar,
+  Tooltip,
+  Typography,
+  useMediaQuery,
 } from '@mui/material'
-import { useState } from 'react'
+import { useState, type ElementType } from 'react'
 import { Link as RouterLink, Outlet, useMatch, useNavigate } from 'react-router'
 import { listPolling, useListProjectsQuery, useLogoutMutation, useMeQuery } from '../api/api'
 import { baseApi } from '../api/baseApi'
+import { Logo } from '../components/Logo'
+import { projectKeyOf } from '../components/ticketMeta'
+import { UserAvatar } from '../components/UserLabel'
 import { useOnline } from '../components/useOnline'
 import { ChangePasswordDialog } from '../features/auth/ChangePasswordDialog'
+import { CreateTicketDialog } from '../features/tickets/CreateTicketDialog'
 import { useAppDispatch } from './hooks'
 
+const SIDEBAR_WIDTH = 220
+// Below this window width the sidebar shrinks to icons, so the six board lanes keep their width.
+const COMPACT_QUERY = '(max-width: 1399.95px)'
+
+const PROJECT_PAGES: { label: string; path: string; Icon: ElementType }[] = [
+  { label: 'Board', path: 'board', Icon: ViewKanbanOutlined },
+  { label: 'Backlog', path: 'backlog', Icon: FormatListBulleted },
+  { label: 'Epics', path: 'epics', Icon: FlagOutlined },
+  { label: 'Tickets', path: 'tickets', Icon: TableRowsOutlined },
+  { label: 'Settings', path: 'settings', Icon: SettingsOutlined },
+]
+
+/** Sidebar with project navigation, and the page in the remaining space. */
 export function AppLayout() {
   const online = useOnline()
+  // The board fills the window and scrolls inside its lanes, so the page itself must not scroll.
+  const board = useMatch('/p/:key/board') !== null
   return (
-    <>
-      <AppBar position="sticky">
-        <Toolbar variant="dense" sx={{ gap: 2 }}>
-          <Link
-            component={RouterLink}
-            to="/"
-            underline="none"
-            color="inherit"
-            sx={{ fontWeight: 600, fontSize: '1.0625rem' }}
-          >
-            Tsumiki
-          </Link>
-          <ProjectSwitcher />
-          <Box sx={{ flexGrow: 1 }} />
-          <UserMenu />
-        </Toolbar>
-      </AppBar>
-      {!online && (
-        <Alert severity="warning" sx={{ borderRadius: 0 }}>
-          You are offline. Changes cannot be saved until the connection is back.
-        </Alert>
-      )}
-      <Container maxWidth="lg" component="main" sx={{ py: 4 }}>
-        <Outlet />
-      </Container>
-    </>
+    <Box sx={{ display: 'flex', height: '100dvh' }}>
+      <Sidebar />
+      <Box
+        component="main"
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          // Both axes: with only one hidden, the browser computes the other as auto.
+          overflow: board ? 'hidden' : undefined,
+          overflowY: board ? undefined : 'auto',
+        }}
+      >
+        {!online && (
+          <Alert severity="warning" sx={{ borderRadius: 0 }}>
+            You are offline. Changes cannot be saved until the connection is back.
+          </Alert>
+        )}
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            width: '100%',
+            maxWidth: board ? 'none' : 1200,
+            mx: 'auto',
+            px: board ? 3 : 4,
+            py: 3,
+          }}
+        >
+          <Outlet />
+        </Box>
+      </Box>
+    </Box>
   )
 }
 
-function ProjectSwitcher() {
+/** The current project: from a project page or from the key of an open ticket. */
+function useCurrentProjectKey(): string | undefined {
+  const projectKey = useMatch('/p/:key/*')?.params.key
+  const ticketKey = useMatch('/t/:ticketKey')?.params.ticketKey
+  return projectKey ?? (ticketKey ? projectKeyOf(ticketKey) : undefined)
+}
+
+function Sidebar() {
+  const { data: me } = useMeQuery()
+  const current = useCurrentProjectKey()
+  const page = useMatch('/p/:key/:page/*')?.params.page
+  const admin = useMatch('/admin/*') !== null
+  const [creating, setCreating] = useState(false)
+  const compact = useMediaQuery(COMPACT_QUERY)
+
+  return (
+    <Box
+      component="nav"
+      aria-label="Main"
+      sx={{
+        width: compact ? 64 : SIDEBAR_WIDTH,
+        flexShrink: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+        px: compact ? 1 : 1.5,
+        py: 2,
+        bgcolor: 'grey.50',
+        borderRight: 1,
+        borderColor: 'divider',
+      }}
+    >
+      <Link
+        component={RouterLink}
+        to="/"
+        underline="none"
+        color="text.primary"
+        aria-label={compact ? 'Tsumiki' : undefined}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: compact ? 'center' : 'flex-start',
+          gap: 1,
+          px: compact ? 0 : 1,
+          fontWeight: 650,
+          fontSize: 16,
+        }}
+      >
+        <Logo />
+        {!compact && 'Tsumiki'}
+      </Link>
+      <ProjectSwitcher current={current} compact={compact} />
+      {current && (
+        <>
+          {compact ? (
+            <Tooltip title="Create ticket" placement="right">
+              <Button
+                variant="contained"
+                aria-label="Create ticket"
+                onClick={() => setCreating(true)}
+                sx={{ minWidth: 0, px: 0 }}
+              >
+                <Add fontSize="small" />
+              </Button>
+            </Tooltip>
+          ) : (
+            <Button variant="contained" startIcon={<Add />} onClick={() => setCreating(true)}>
+              Create ticket
+            </Button>
+          )}
+          <List dense disablePadding sx={{ display: 'grid', gap: 0.25 }}>
+            {PROJECT_PAGES.map(({ label, path, Icon }) => (
+              <NavItem
+                key={path}
+                label={label}
+                to={`/p/${current}/${path}`}
+                Icon={Icon}
+                selected={page === path}
+                compact={compact}
+              />
+            ))}
+          </List>
+        </>
+      )}
+      <Box sx={{ flex: 1 }} />
+      {me?.admin && (
+        <List dense disablePadding>
+          <NavItem
+            label="Admin"
+            to="/admin/users"
+            Icon={AdminPanelSettingsOutlined}
+            selected={admin}
+            compact={compact}
+          />
+        </List>
+      )}
+      <UserMenu compact={compact} />
+      {creating && current && (
+        <CreateTicketDialog projectKey={current} onClose={() => setCreating(false)} />
+      )}
+    </Box>
+  )
+}
+
+type NavItemProps = {
+  label: string
+  to: string
+  Icon: ElementType
+  selected: boolean
+  compact: boolean
+}
+
+function NavItem({ label, to, Icon, selected, compact }: NavItemProps) {
+  return (
+    <Tooltip title={compact ? label : ''} placement="right">
+      <ListItemButton
+        component={RouterLink}
+        to={to}
+        selected={selected}
+        aria-current={selected ? 'page' : undefined}
+        aria-label={compact ? label : undefined}
+        sx={{ py: compact ? 0.75 : 0.5, px: 1, justifyContent: compact ? 'center' : undefined }}
+      >
+        <ListItemIcon
+          sx={{
+            minWidth: compact ? 0 : 30,
+            color: selected ? 'primary.main' : 'text.secondary',
+          }}
+        >
+          <Icon sx={{ fontSize: compact ? 20 : 18 }} />
+        </ListItemIcon>
+        {!compact && (
+          <ListItemText
+            primary={label}
+            slotProps={{ primary: { sx: { fontWeight: selected ? 600 : 500 } } }}
+          />
+        )}
+      </ListItemButton>
+    </Tooltip>
+  )
+}
+
+function ProjectSwitcher({ current, compact }: { current?: string; compact: boolean }) {
   const { data: projects } = useListProjectsQuery(undefined, listPolling)
-  const current = useMatch('/p/:key/*')?.params.key
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const navigate = useNavigate()
+  const project = projects?.find((p) => p.key === current)
 
   if (!projects?.length) {
     return null
   }
+  function open(key: string) {
+    setAnchor(null)
+    navigate(`/p/${key}`)
+  }
   return (
-    <Select
-      value={projects.some((p) => p.key === current) ? current : ''}
-      onChange={(e) => navigate(`/p/${e.target.value}`)}
-      displayEmpty
-      inputProps={{ 'aria-label': 'Project' }}
-      renderValue={(key) => key || 'Select project'}
-      sx={{ minWidth: 160 }}
-    >
-      {projects.map((p) => (
-        <MenuItem key={p.key} value={p.key}>
-          <ListItemText primary={p.name} secondary={p.key} />
+    <>
+      <ButtonBase
+        onClick={(e) => setAnchor(e.currentTarget)}
+        aria-haspopup="menu"
+        aria-label={compact ? (project?.name ?? 'Select project') : undefined}
+        sx={{
+          justifyContent: compact ? 'center' : 'flex-start',
+          gap: 1,
+          px: compact ? 0.5 : 1,
+          py: 0.75,
+          borderRadius: 1.5,
+          border: 1,
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+          textAlign: 'left',
+          '&:hover': { borderColor: 'grey.300' },
+        }}
+      >
+        {compact ? (
+          <Typography variant="caption" noWrap sx={{ fontWeight: 700, maxWidth: '100%' }}>
+            {project?.key ?? '…'}
+          </Typography>
+        ) : (
+          <>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography noWrap sx={{ fontWeight: 600 }}>
+                {project?.name ?? 'Select project'}
+              </Typography>
+              {project && (
+                <Typography variant="caption" color="text.secondary" component="div">
+                  {project.key}
+                </Typography>
+              )}
+            </Box>
+            <UnfoldMore sx={{ fontSize: 18, color: 'text.secondary' }} />
+          </>
+        )}
+      </ButtonBase>
+      <Menu
+        anchorEl={anchor}
+        open={Boolean(anchor)}
+        onClose={() => setAnchor(null)}
+        slotProps={{ paper: { sx: { minWidth: SIDEBAR_WIDTH - 24 } } }}
+      >
+        {projects.map((p) => (
+          <MenuItem key={p.key} selected={p.key === current} onClick={() => open(p.key)}>
+            <ListItemText primary={p.name} secondary={p.key} />
+          </MenuItem>
+        ))}
+        <Divider />
+        <MenuItem component={RouterLink} to="/" onClick={() => setAnchor(null)}>
+          All projects
         </MenuItem>
-      ))}
-    </Select>
+      </Menu>
+    </>
   )
 }
 
-function UserMenu() {
+function UserMenu({ compact }: { compact: boolean }) {
   const { data: me } = useMeQuery()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [changingPassword, setChangingPassword] = useState(false)
@@ -95,9 +323,25 @@ function UserMenu() {
 
   return (
     <>
-      <IconButton aria-label="User menu" onClick={(e) => setAnchor(e.currentTarget)}>
-        <AccountCircle />
-      </IconButton>
+      <ButtonBase
+        aria-label="User menu"
+        onClick={(e) => setAnchor(e.currentTarget)}
+        sx={{
+          justifyContent: compact ? 'center' : 'flex-start',
+          gap: 1,
+          px: 1,
+          py: 0.75,
+          borderRadius: 1.5,
+          '&:hover': { bgcolor: 'action.hover' },
+        }}
+      >
+        {me && <UserAvatar user={me} size={24} />}
+        {!compact && (
+          <Typography noWrap sx={{ fontWeight: 500 }}>
+            {me?.name}
+          </Typography>
+        )}
+      </ButtonBase>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
         {me && (
           <MenuItem disabled>
@@ -112,11 +356,6 @@ function UserMenu() {
             }}
           >
             Change password
-          </MenuItem>
-        )}
-        {me?.admin && (
-          <MenuItem component={RouterLink} to="/admin/users" onClick={() => setAnchor(null)}>
-            Admin
           </MenuItem>
         )}
         <MenuItem onClick={signOut}>Sign out</MenuItem>
