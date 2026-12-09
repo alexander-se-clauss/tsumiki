@@ -12,7 +12,8 @@ The complete database schema exists as a Flyway migration, with JPA entities and
 
 1. `V1__init.sql` with the SQL from `docs/spec/data-model.md` (this is the only time V1 may be edited later, if the spec changes before the first release).
 2. JPA entities, **package-private** in their feature package, with explicit table and column names:
-   - `user`: `UserEntity` (`app_user`), `ApiTokenEntity`
+   - `user`: `UserEntity` (`app_user`)
+   - `auth`: `ApiTokenEntity` (moved here from `user` in step 3, so that `ApiTokenService` in `auth` can own it)
    - `project`: `ProjectEntity`, `ProjectMemberEntity` (composite key)
    - `sprint`: `SprintEntity`
    - `ticket`: `TicketEntity` (with `@Version` on `version`), `CommentEntity`

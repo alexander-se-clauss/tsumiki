@@ -47,7 +47,7 @@ Packages by feature under `dev.tsumiki`:
 ```
 common/    Actor, exceptions (NotFound, Conflict, Forbidden, Validation), clock
 user/      UserService, UserView, commands; entity + repository (package-private)
-auth/      security config, session login, bearer token filter, ApiTokenService
+auth/      security config, session login, bearer token filter, ApiTokenService; token entity + repository (package-private)
 project/   ProjectService, members; entity + repository (package-private)
 ticket/    TicketService, CommentService, views, commands; entities + repositories (package-private)
 sprint/    SprintService; entity + repository (package-private)
@@ -77,7 +77,7 @@ mcp/       MCP adapter (optional, switch: tsumiki.mcp.enabled)
 
 ### Authentication
 
-- **Humans**: `POST /api/auth/login` creates a server session (cookie `JSESSIONID`, HttpOnly, SameSite=Lax). CSRF protection with the cookie/header pattern (`XSRF-TOKEN` / `X-XSRF-TOKEN`) as in Spring Security's SPA recipe.
+- **Humans**: `POST /api/auth/login` creates a server session (cookie `JSESSIONID`, HttpOnly, SameSite=Lax) with a new session id. CSRF protection with the cookie/header pattern (`XSRF-TOKEN` / `X-XSRF-TOKEN`) as in Spring Security's SPA recipe; it also covers the login, and the cookie is set on every response. The session stores only the user id: every request reloads the user, so deactivation and admin changes take effect immediately.
 - **Agents**: `Authorization: Bearer tsk_...`. Tokens are random, shown once, stored as SHA-256 hash, revocable. Bearer requests are stateless and exempt from CSRF.
 - Both paths yield the same `Actor`. `/api/**` and `/mcp/**` require authentication; unauthenticated requests get a JSON 401, never a redirect.
 - Passwords: BCrypt, minimum length 8.

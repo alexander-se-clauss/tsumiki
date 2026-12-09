@@ -18,9 +18,6 @@ class UserPersistenceTest {
     @Autowired
     UserRepository users;
 
-    @Autowired
-    ApiTokenRepository tokens;
-
     @Test
     void findsUserByLoginIgnoringCase() {
         users.saveAndFlush(human("alice"));
@@ -55,13 +52,11 @@ class UserPersistenceTest {
     }
 
     @Test
-    void storesAgentWithoutPasswordAndFindsTokenByHash() {
+    void storesAgentWithoutPassword() {
         UserEntity agent = users.saveAndFlush(new UserEntity("claude", "Claude", UserType.AGENT, NOW));
-        String hash = "a".repeat(64);
-        tokens.saveAndFlush(new ApiTokenEntity(agent.getId(), "laptop", "tsk_abcd", hash, NOW));
 
-        assertThat(tokens.findByTokenHash(hash)).get()
-                .extracting(ApiTokenEntity::getUserId).isEqualTo(agent.getId());
+        assertThat(users.findById(agent.getId())).get()
+                .extracting(UserEntity::getPasswordHash).isNull();
     }
 
     private static UserEntity human(String login) {

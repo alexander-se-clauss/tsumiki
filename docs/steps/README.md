@@ -6,7 +6,7 @@ Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents 
 
 - [x] [01 Project skeleton](01-skeleton.md)
 - [x] [02 Database schema and persistence](02-schema.md)
-- [ ] [03 Authentication, users and API tokens](03-auth-users.md)
+- [x] [03 Authentication, users and API tokens](03-auth-users.md)
 - [ ] [04 Projects and members](04-projects.md)
 - [ ] [05 Tickets API](05-tickets.md)
 - [ ] [06 Comments, epics and sprints API](06-comments-sprints.md)

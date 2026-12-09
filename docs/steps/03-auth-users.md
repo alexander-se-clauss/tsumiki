@@ -17,7 +17,7 @@ Real security: humans log in with a session, agents use bearer tokens, admins ma
    - `BearerTokenFilter` authenticates `Authorization: Bearer tsk_...`, stateless.
    - Session login for humans (`JSESSIONID`, HttpOnly, SameSite=Lax), logout, CSRF with cookie/header pattern per Spring Security's SPA recipe; bearer requests are exempt from CSRF.
    - Unauthenticated: JSON 401 problem details, never a redirect. Forbidden: JSON 403.
-   - `CurrentActor` helper that resolves the `Actor` from the security context.
+   - Controllers get the `Actor` with `@AuthenticationPrincipal Actor` (the principal of the security context).
 4. **Controllers** in `web`: `AuthController` (`login`, `logout`, `me`, `password`), `UserController` (`GET/POST/PATCH /api/users`, tokens endpoints, `DELETE /api/tokens/{id}`) exactly as in `docs/spec/api.md`.
 5. **Global exception handler** in `web`: maps the `common` exceptions and validation errors to RFC 7807 responses with the status codes from the spec.
 6. **Bootstrap**: on startup, if no user exists and `TSUMIKI_ADMIN_LOGIN` and `TSUMIKI_ADMIN_PASSWORD` are set, create that human admin. If the table is empty and they are not set, log a clear warning.

@@ -58,7 +58,11 @@ Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization
 | `POST /api/auth/login` `{login, password}` | Starts a session. Returns `UserView`. 401 on wrong credentials or inactive user. |
 | `POST /api/auth/logout` | Ends the session. 204. |
 | `GET /api/auth/me` | The current user (`UserView`). Works with session and bearer token. |
-| `POST /api/auth/password` `{currentPassword, newPassword}` | Change own password (humans). 204. |
+| `POST /api/auth/password` `{currentPassword, newPassword}` | Change own password (humans). 204. 403 for agents, 400 with `errors.currentPassword` if the current password is wrong. |
+
+- Session requests (browser) need CSRF protection, including the login itself: every response sets the cookie `XSRF-TOKEN`, and the client sends its value back in the header `X-XSRF-TOKEN` on `POST`, `PATCH`, `PUT` and `DELETE`. A client gets the cookie with any first request, for example `GET /api/auth/me` (401 before login). Login starts a new session and issues a new token, logout removes the token. Missing or wrong token: 403.
+- Bearer requests need no CSRF token. A request with an invalid bearer token is answered with 401, even if it also carries a valid session.
+- The session holds only the user id. Every request reloads the user, so a deactivated user's session stops working with the next request (401).
 
 ## Users and tokens
 
@@ -66,10 +70,12 @@ Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization
 |---|---|---|
 | `GET /api/users?includeInactive=false` | any user | List users as `UserView` (used for pickers and admin list). |
 | `POST /api/users` `{login, name, type, password?}` | admin | Create user. `HUMAN` needs `password`, `AGENT` must not have one. Optional `admin` (humans only). |
-| `PATCH /api/users/{id}` `{name?, active?, admin?, password?}` | admin | Update user. Deactivating a user blocks login and makes their tokens unusable (tokens are kept and work again on reactivation). |
-| `GET /api/users/{id}/tokens` | admin | List `TokenView`s. |
-| `POST /api/users/{id}/tokens` `{name}` | admin | Create a token. Response `{ "token": "tsk_...", "view": TokenView }`. **The secret is only returned here.** |
-| `DELETE /api/tokens/{id}` | admin | Revoke token. 204. |
+| `PATCH /api/users/{id}` `{name?, active?, admin?, password?}` | admin | Update user. Absent or `null` fields stay unchanged (none can be cleared). Deactivating a user blocks login and makes their tokens unusable (tokens are kept and work again on reactivation). `admin: true` or a `password` for an agent: 400. An admin cannot deactivate themselves or remove their own admin flag: 409. |
+| `GET /api/users/{id}/tokens` | admin | List `TokenView`s (including revoked ones), oldest first. |
+| `POST /api/users/{id}/tokens` `{name}` | admin | Create a token for any user (human or agent, also inactive). 201. Response `{ "token": "tsk_...", "view": TokenView }`. **The secret is only returned here.** |
+| `DELETE /api/tokens/{id}` | admin | Revoke token. 204, also if it is already revoked. 404 for an unknown id. |
+
+Passwords have 8 to 72 bytes (BCrypt limit). Logins are unique ignoring case (409). `POST /api/users` answers 201.
 
 ## Projects and members
 

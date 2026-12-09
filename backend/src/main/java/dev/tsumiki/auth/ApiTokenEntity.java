@@ -1,4 +1,4 @@
-package dev.tsumiki.user;
+package dev.tsumiki.auth;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
