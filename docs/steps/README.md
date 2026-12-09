@@ -20,4 +20,4 @@ Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents 
 
 ## Step file format
 
-Each step lists: **Goal**, **Read**, **Tasks**, **Tests**, **Acceptance criteria** and **Out of scope**. The referenced specs in `docs/spec/` are binding. If a spec turns out to be wrong, fix the spec in the same commit.
+Each step lists: **Goal**, **Read**, **Tasks**, **Tests**, **Acceptance criteria** and **Out of scope**. The referenced specs in `docs/spec/` are binding. If a spec turns out to be wrong, fix the spec as part of the same step.

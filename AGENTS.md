@@ -17,8 +17,8 @@ Backend: Java 21, Spring Boot, PostgreSQL. Frontend: React, TypeScript, MUI, Red
 2. Read that step file and the docs it links to.
 3. Implement exactly that step. Do not pull in work from later steps.
 4. Write the tests listed in the step. Run the checks below until everything is green.
-5. Tick the step's checkbox in `docs/steps/README.md` and commit.
-6. If the spec is wrong or ambiguous, fix the spec doc in the same commit and say so in the commit message. Do not deviate silently.
+5. Tick the step's checkbox in `docs/steps/README.md`. **Do not commit.** Leave the changes uncommitted, summarize them and propose a commit message. A human reviews the step and commits it, or asks you to.
+6. If the spec is wrong or ambiguous, fix the spec doc as part of the step and say so in the summary and the proposed commit message. Do not deviate silently.
 7. If something is unclear and a wrong guess would be expensive, ask before building.
 
 ## Commands
@@ -50,4 +50,4 @@ cd frontend && npm run lint && npm run typecheck && npm test
 - Frontend: lint, typecheck and tests are green.
 - Acceptance criteria of the step are met.
 - Docs touched by the change are up to date.
-- Step checkbox ticked, one focused commit (or a few) with an imperative English message.
+- Step checkbox ticked, changes left uncommitted for review, with a proposed imperative English commit message.
