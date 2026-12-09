@@ -78,10 +78,11 @@ public class TsumikiTools {
                         (actor, args) -> withComments(actor, ticketService.get(actor, args.requiredString("key")))),
                 new McpTool("next_ticket",
                         "Returns your next ticket to work on, read completely like get_ticket: the ticket assigned to you "
-                                + "with the highest priority, then by backlog/sprint order. By default it only considers the "
-                                + "statuses DRAFT, ANALYSIS, IN_PROGRESS and REVIEW. Answers with a message if there is none.",
+                                + "with the highest priority, then by backlog/sprint order. Never returns epics. By default it "
+                                + "considers tickets in DRAFT, ANALYSIS or IN_PROGRESS and BACKLOG tickets in the active sprint, "
+                                + "not REVIEW or DONE. Answers with a message if there is none.",
                         List.of(string("project", false, "Project key to restrict the search to; default: all your projects."),
-                                enumList("status", TicketStatus.class, "Statuses to consider instead of the default.")),
+                                enumList("status", TicketStatus.class, "Statuses to consider instead of the default, e.g. REVIEW.")),
                         this::nextTicket),
                 new McpTool("create_ticket",
                         "Creates a ticket in status BACKLOG and returns it. Use Markdown for the description.",

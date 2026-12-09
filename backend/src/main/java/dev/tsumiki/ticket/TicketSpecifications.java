@@ -17,6 +17,10 @@ final class TicketSpecifications {
         return type == null ? null : (root, query, cb) -> cb.equal(root.get("type"), type);
     }
 
+    static Specification<TicketEntity> notOfType(TicketType type) {
+        return (root, query, cb) -> cb.notEqual(root.get("type"), type);
+    }
+
     static Specification<TicketEntity> withStatus(List<TicketStatus> statuses) {
         return statuses == null || statuses.isEmpty() ? null : (root, query, cb) -> root.get("status").in(statuses);
     }
@@ -42,6 +46,11 @@ final class TicketSpecifications {
         return sprintId == null
                 ? (root, query, cb) -> cb.isNull(root.get("sprintId"))
                 : (root, query, cb) -> cb.equal(root.get("sprintId"), sprintId);
+    }
+
+    /** In one of the sprints; nothing if there are none. */
+    static Specification<TicketEntity> inSprints(List<Long> sprintIds) {
+        return sprintIds.isEmpty() ? nothing() : (root, query, cb) -> root.get("sprintId").in(sprintIds);
     }
 
     /** Case-insensitive substring of title or description; {@code %} and {@code _} match literally. */

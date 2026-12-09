@@ -16,7 +16,6 @@ import dev.tsumiki.sprint.SprintState;
 import dev.tsumiki.user.UserRef;
 import dev.tsumiki.user.UserService;
 import java.time.Clock;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,8 +47,8 @@ public class TicketService {
     private static final double MIN_GAP = 1e-6;
     private static final int MAX_PAGE_SIZE = 200;
     private static final Sort BY_PRIORITY = Sort.by("priorityRank", "sortOrder", "id");
-    private static final EnumSet<TicketStatus> NEXT_DEFAULT_STATUSES =
-            EnumSet.complementOf(EnumSet.of(TicketStatus.BACKLOG, TicketStatus.DONE));
+    private static final List<TicketStatus> NEXT_STARTED_STATUSES =
+            List.of(TicketStatus.DRAFT, TicketStatus.ANALYSIS, TicketStatus.IN_PROGRESS);
     private static final String NONE = "none";
 
     private final TicketRepository tickets;
@@ -198,14 +197,19 @@ public class TicketService {
     }
 
     /**
-     * The first ticket assigned to the actor by priority (urgent first), then order; optionally
-     * restricted to one project and to statuses (default: all but BACKLOG and DONE).
+     * The first ticket (not epic) assigned to the actor by priority (urgent first), then order;
+     * optionally restricted to one project and to statuses. By default it is a ticket in DRAFT,
+     * ANALYSIS or IN_PROGRESS, or a BACKLOG ticket in the active sprint of its project.
      */
     @Transactional(readOnly = true)
     public Optional<TicketDetail> next(Actor actor, String projectKey, List<TicketStatus> statuses) {
         Specification<TicketEntity> spec = TicketSpecifications.assignedTo(actor.userId())
-                .and(TicketSpecifications.withStatus(statuses == null || statuses.isEmpty()
-                        ? List.copyOf(NEXT_DEFAULT_STATUSES) : statuses));
+                .and(TicketSpecifications.notOfType(TicketType.EPIC))
+                .and(statuses == null || statuses.isEmpty()
+                        ? TicketSpecifications.withStatus(NEXT_STARTED_STATUSES)
+                                .or(TicketSpecifications.withStatus(List.of(TicketStatus.BACKLOG))
+                                        .and(TicketSpecifications.inSprints(sprintService.findActiveIds())))
+                        : TicketSpecifications.withStatus(statuses));
         if (projectKey != null) {
             spec = spec.and(TicketSpecifications.inProject(projectService.requireMember(actor, projectKey).id()));
         }
