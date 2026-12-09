@@ -19,10 +19,9 @@ describe('tickets tab', () => {
       }),
     )
     const user = userEvent.setup()
-    const router = renderApp('/p/APP')
+    const router = renderApp('/p/APP/tickets')
 
     expect(await screen.findByText('Fix login')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/p/APP/tickets')
     expect(queries.at(-1)?.toString()).toBe('sort=order&page=0&size=50')
 
     await user.click(screen.getByRole('button', { name: 'Go to next page' }))

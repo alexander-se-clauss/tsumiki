@@ -6,12 +6,13 @@ import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PageHeader } from '../../components/PageHeader'
 import { BacklogTab } from '../backlog/BacklogTab'
+import { BoardTab } from '../board/BoardTab'
 import { CreateTicketDialog } from '../tickets/CreateTicketDialog'
 import { TicketsTab } from '../tickets/TicketsTab'
 
 // Tabs without a path get their content in later steps; until then they are disabled.
 const TABS = [
-  { label: 'Board' },
+  { label: 'Board', path: 'board' },
   { label: 'Backlog', path: 'backlog' },
   { label: 'Epics' },
   { label: 'Tickets', path: 'tickets' },
@@ -65,7 +66,8 @@ export function ProjectPage() {
         )}
       </Tabs>
       <Routes>
-        <Route index element={<Navigate to="tickets" replace />} />
+        <Route index element={<Navigate to="board" replace />} />
+        <Route path="board" element={<BoardTab projectKey={key} />} />
         <Route path="backlog" element={<BacklogTab projectKey={key} />} />
         <Route path="tickets" element={<TicketsTab projectKey={key} />} />
       </Routes>

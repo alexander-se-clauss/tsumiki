@@ -8,3 +8,16 @@ export function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
   return new Date(year, month - 1, day).toLocaleDateString(undefined, { dateStyle: 'medium' })
 }
+
+/** The dates of a sprint ("Dec 1, 2026 – no end"), or undefined if it has none. */
+export function sprintDates(sprint: {
+  startDate: string | null
+  endDate: string | null
+}): string | undefined {
+  if (!sprint.startDate && !sprint.endDate) {
+    return undefined
+  }
+  const start = sprint.startDate ? formatDate(sprint.startDate) : 'no start'
+  const end = sprint.endDate ? formatDate(sprint.endDate) : 'no end'
+  return `${start} – ${end}`
+}
