@@ -44,7 +44,7 @@ describe('create project dialog', () => {
 
     expect(await screen.findByRole('heading', { name: 'My App' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/p/APP/tickets')
+    expect(router.state.location.pathname).toBe('/p/APP/board')
     expect(projects[0]).toMatchObject({ key: 'APP', name: 'My App' })
     expect(csrfHeaders).toEqual(['csrf-123'])
   })

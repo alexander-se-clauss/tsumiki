@@ -14,7 +14,8 @@ import {
 } from '../../api/api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorAlert } from '../../components/ErrorAlert'
-import { formatDate } from '../../components/format'
+import { EpicChip } from '../../components/EpicChip'
+import { sprintDates } from '../../components/format'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PriorityIcon } from '../../components/PriorityIcon'
 import { StatusChip } from '../../components/StatusChip'
@@ -62,7 +63,9 @@ export function BacklogSection({ projectKey, sprint, plannedSprints, filters, po
             )}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {[dates(sprint), data && countText(tickets.length)].filter(Boolean).join(' · ')}
+            {[sprint && sprintDates(sprint), data && countText(tickets.length)]
+              .filter(Boolean)
+              .join(' · ')}
           </Typography>
           {sprint?.goal && <Typography sx={{ mt: 0.5 }}>{sprint.goal}</Typography>}
         </Box>
@@ -183,15 +186,7 @@ function TicketRow({ ticket, index }: { ticket: TicketSummary; index: number }) 
           <Typography noWrap sx={{ flex: 1 }}>
             {ticket.title}
           </Typography>
-          {ticket.epic && (
-            <Typography
-              variant="body2"
-              noWrap
-              sx={{ px: 1, borderRadius: 1, bgcolor: '#ede9fe', color: '#5b21b6', maxWidth: 180 }}
-            >
-              {ticket.epic.title}
-            </Typography>
-          )}
+          {ticket.epic && <EpicChip epic={ticket.epic} />}
           <PriorityIcon priority={ticket.priority} />
           <Box sx={{ width: 22 }}>
             {ticket.assignee && (
@@ -261,15 +256,6 @@ function DeleteSprintDialog({ sprint, ticketCount, onClose }: DeleteProps) {
 
 function countText(count: number): string {
   return count === 1 ? '1 ticket' : `${count} tickets`
-}
-
-function dates(sprint: SprintView | null): string | undefined {
-  if (!sprint?.startDate && !sprint?.endDate) {
-    return undefined
-  }
-  const start = sprint.startDate ? formatDate(sprint.startDate) : 'no start'
-  const end = sprint.endDate ? formatDate(sprint.endDate) : 'no end'
-  return `${start} – ${end}`
 }
 
 function emptyText(sprint: SprintView | null, filtered: boolean): string {
