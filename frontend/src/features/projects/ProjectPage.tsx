@@ -7,16 +7,17 @@ import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PageHeader } from '../../components/PageHeader'
 import { BacklogTab } from '../backlog/BacklogTab'
 import { BoardTab } from '../board/BoardTab'
+import { EpicsTab } from '../epics/EpicsTab'
 import { CreateTicketDialog } from '../tickets/CreateTicketDialog'
 import { TicketsTab } from '../tickets/TicketsTab'
+import { SettingsTab } from './SettingsTab'
 
-// Tabs without a path get their content in later steps; until then they are disabled.
 const TABS = [
   { label: 'Board', path: 'board' },
   { label: 'Backlog', path: 'backlog' },
-  { label: 'Epics' },
+  { label: 'Epics', path: 'epics' },
   { label: 'Tickets', path: 'tickets' },
-  { label: 'Settings' },
+  { label: 'Settings', path: 'settings' },
 ]
 
 export function ProjectPage() {
@@ -51,25 +52,23 @@ export function ProjectPage() {
         value={TABS.some((t) => t.path === tab) ? tab : false}
         sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}
       >
-        {TABS.map((t) =>
-          t.path ? (
-            <Tab
-              key={t.label}
-              label={t.label}
-              value={t.path}
-              component={RouterLink}
-              to={`/p/${key}/${t.path}`}
-            />
-          ) : (
-            <Tab key={t.label} label={t.label} disabled />
-          ),
-        )}
+        {TABS.map((t) => (
+          <Tab
+            key={t.path}
+            label={t.label}
+            value={t.path}
+            component={RouterLink}
+            to={`/p/${key}/${t.path}`}
+          />
+        ))}
       </Tabs>
       <Routes>
         <Route index element={<Navigate to="board" replace />} />
         <Route path="board" element={<BoardTab projectKey={key} />} />
         <Route path="backlog" element={<BacklogTab projectKey={key} />} />
+        <Route path="epics" element={<EpicsTab projectKey={key} />} />
         <Route path="tickets" element={<TicketsTab projectKey={key} />} />
+        <Route path="settings" element={<SettingsTab project={project} />} />
       </Routes>
       {creating && <CreateTicketDialog projectKey={key} onClose={() => setCreating(false)} />}
     </>

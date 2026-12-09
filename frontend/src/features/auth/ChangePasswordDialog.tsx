@@ -11,7 +11,7 @@ import { useState, type FormEvent } from 'react'
 import { problemOf, useChangePasswordMutation } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 
-const MIN_PASSWORD_LENGTH = 8
+export const MIN_PASSWORD_LENGTH = 8
 
 type Props = {
   onClose: () => void

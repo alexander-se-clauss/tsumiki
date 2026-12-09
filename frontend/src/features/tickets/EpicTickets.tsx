@@ -1,5 +1,6 @@
-import { LinearProgress, List, ListItem, Paper, Stack, Typography } from '@mui/material'
+import { Box, List, ListItem, Paper, Typography } from '@mui/material'
 import { listPolling, useListTicketsQuery, type TicketDetail } from '../../api/api'
+import { EpicProgress } from '../../components/EpicProgress'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { StatusChip } from '../../components/StatusChip'
@@ -16,23 +17,14 @@ export function EpicTickets({ epic, projectKey }: { epic: TicketDetail; projectK
     { key: projectKey, epic: epic.key, size: MAX_TICKETS },
     listPolling,
   )
-  const progress = epic.progress ?? { done: 0, total: 0 }
   return (
     <section>
       <Typography variant="h2" sx={{ mb: 1 }}>
         Tickets
       </Typography>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1.5 }}>
-        <LinearProgress
-          variant="determinate"
-          value={progress.total ? (100 * progress.done) / progress.total : 0}
-          sx={{ flexGrow: 1, height: 6, borderRadius: 3 }}
-          aria-label="Progress"
-        />
-        <Typography color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-          {progress.done} of {progress.total} done
-        </Typography>
-      </Stack>
+      <Box sx={{ mb: 1.5 }}>
+        <EpicProgress progress={epic.progress} />
+      </Box>
       {error ? (
         <ErrorAlert error={error} />
       ) : !data ? (
