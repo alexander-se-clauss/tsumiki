@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: tsumiki
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/tsumiki}
+    username: ${SPRING_DATASOURCE_USERNAME:tsumiki}
+    password: ${SPRING_DATASOURCE_PASSWORD:tsumiki}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+tsumiki:
+  mcp:
+    enabled: true

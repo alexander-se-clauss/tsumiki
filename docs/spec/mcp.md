@@ -1,0 +1,41 @@
+# MCP interface
+
+Lets agents such as Claude Code use Tsumiki with tools instead of raw HTTP. It is a thin, isolated adapter over the same services as the REST API (see `docs/architecture.md`, package `mcp`).
+
+## Transport and auth
+
+- Streamable HTTP at `/mcp`, enabled with `tsumiki.mcp.enabled=true` (env `TSUMIKI_MCP_ENABLED`, default `true`).
+- Authentication: the same `Authorization: Bearer tsk_...` token as the REST API. The token's user is the actor for every tool call. Missing or invalid tokens get HTTP 401.
+- Example registration in Claude Code:
+
+```bash
+claude mcp add --transport http tsumiki http://localhost:8080/mcp \
+  --header "Authorization: Bearer tsk_..."
+```
+
+## Tools
+
+Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are always addressed by key (`APP-42`). Results are JSON text matching the REST views (`TicketSummary`, `TicketDetail`, `CommentView`, `SprintView`); descriptions and comments stay Markdown. Errors are returned as tool errors with the problem `detail` as message (for example "Ticket APP-99 not found").
+
+| Tool | Parameters | Result |
+|---|---|---|
+| `list_projects` | – | Projects of the caller |
+| `list_tickets` | `project`, `status?` (list), `assignee?` (`me`, `none`, or login), `epic?` (key or `none`), `sprint?` (id, `backlog`, `active`), `type?`, `query?`, `limit?` (default 25, max 100) | `TicketSummary[]` |
+| `get_ticket` | `key` | `TicketDetail` **including all comments** (one call gives full context) |
+| `next_ticket` | `project?`, `status?` (list) | `TicketDetail` with comments of the caller's next assigned ticket, or a message that there is none |
+| `create_ticket` | `project`, `type`, `title`, `description?`, `priority?`, `epic?`, `assignee?` (login or `me`), `sprint?` (id) | Created `TicketDetail` |
+| `update_ticket` | `key`, `title?`, `description?`, `priority?`, `epic?` (key or `none`), `version?` | Updated `TicketDetail` |
+| `set_status` | `key`, `status` | Updated `TicketDetail` |
+| `assign_ticket` | `key`, `assignee` (login, `me` or `none`) | Updated `TicketDetail` |
+| `move_to_sprint` | `key`, `sprint` (id or `backlog`) | Updated `TicketDetail` |
+| `add_comment` | `key`, `body` (Markdown) | `CommentView` |
+| `list_sprints` | `project`, `state?` | `SprintView[]` |
+
+Out of scope for MCP (use the UI or REST): user and token administration, project and sprint administration, deleting tickets, reordering.
+
+## Design rules
+
+- Every tool is a one-to-one wrapper over a public service method. No business logic in `mcp`.
+- Tool descriptions are written for an LLM: what the tool does, when to use it, what the parameters mean.
+- Logins instead of numeric user ids, keys instead of internal ids: agents should not need lookups.
+- The MCP SDK specific code is confined to one sub-package (`mcp.adapter`), the rest of `mcp` is plain Java, so the SDK can be swapped.

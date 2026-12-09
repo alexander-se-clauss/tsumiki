@@ -1,0 +1,137 @@
+# REST API
+
+Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization: Bearer tsk_...`. The OpenAPI document is served at `/v3/api-docs` and must match this file.
+
+## Conventions
+
+- Enums are upper-case strings: `TicketType` (`EPIC|TASK|BUG`), `Status` (`BACKLOG|DRAFT|ANALYSIS|IN_PROGRESS|REVIEW|DONE`), `Priority` (`LOW|MEDIUM|HIGH|URGENT`), `SprintState` (`PLANNED|ACTIVE|CLOSED`), `UserType` (`HUMAN|AGENT`).
+- `PATCH` is a partial update: absent field = unchanged, `null` = clear (where clearing is allowed).
+- Errors: `application/problem+json` (`type`, `title`, `status`, `detail`), validation errors add `errors: { field: message }`.
+
+| Status | Meaning |
+|---|---|
+| 400 | Validation error or malformed request |
+| 401 | Not authenticated |
+| 403 | Authenticated but not allowed (for example admin-only action) |
+| 404 | Not found, or not visible to the caller |
+| 409 | Conflict: stale `version`, duplicate key/login, invalid state transition |
+
+- Pages: `{ "items": [...], "page": 0, "size": 50, "total": 123 }`, query params `page` (0-based) and `size` (default 50, max 200).
+- Ticket keys look like `APP-42` and are globally unique.
+
+## Views
+
+```jsonc
+// UserRef
+{ "id": 1, "login": "alex", "name": "Alex", "type": "HUMAN" }
+
+// UserView (adds admin and active)
+{ "id": 1, "login": "alex", "name": "Alex", "type": "HUMAN", "admin": true, "active": true }
+
+// ProjectView
+{ "key": "APP", "name": "My App", "description": "...", "createdAt": "..." }
+
+// SprintView
+{ "id": 5, "name": "Sprint 3", "goal": "...", "startDate": "2026-12-14", "endDate": "2026-12-28", "state": "ACTIVE" }
+
+// TicketSummary
+{ "key": "APP-42", "type": "TASK", "title": "...", "status": "ANALYSIS", "priority": "MEDIUM",
+  "assignee": UserRef | null, "epic": { "key": "APP-7", "title": "..." } | null,
+  "sprintId": 5 | null, "sortOrder": 3000.0, "version": 4, "updatedAt": "..." }
+
+// TicketDetail = TicketSummary + 
+{ "description": "markdown", "reporter": UserRef, "createdAt": "...", "commentCount": 3,
+  "progress": { "done": 2, "total": 5 } /* only for EPIC, else null */ }
+
+// CommentView
+{ "id": 11, "ticketKey": "APP-42", "kind": "USER", "author": UserRef, "body": "markdown",
+  "createdAt": "...", "updatedAt": "..." }
+
+// TokenView (never contains the secret)
+{ "id": 3, "name": "claude-code laptop", "prefix": "tsk_a1b2c3", "createdAt": "...", "lastUsedAt": "..." | null, "revoked": false }
+```
+
+## Auth
+
+| Method and path | Description |
+|---|---|
+| `POST /api/auth/login` `{login, password}` | Starts a session. Returns `UserView`. 401 on wrong credentials or inactive user. |
+| `POST /api/auth/logout` | Ends the session. 204. |
+| `GET /api/auth/me` | The current user (`UserView`). Works with session and bearer token. |
+| `POST /api/auth/password` `{currentPassword, newPassword}` | Change own password (humans). 204. |
+
+## Users and tokens
+
+| Method and path | Who | Description |
+|---|---|---|
+| `GET /api/users?includeInactive=false` | any user | List users as `UserView` (used for pickers and admin list). |
+| `POST /api/users` `{login, name, type, password?}` | admin | Create user. `HUMAN` needs `password`, `AGENT` must not have one. Optional `admin` (humans only). |
+| `PATCH /api/users/{id}` `{name?, active?, admin?, password?}` | admin | Update user. Deactivating a user blocks login and makes their tokens unusable (tokens are kept and work again on reactivation). |
+| `GET /api/users/{id}/tokens` | admin | List `TokenView`s. |
+| `POST /api/users/{id}/tokens` `{name}` | admin | Create a token. Response `{ "token": "tsk_...", "view": TokenView }`. **The secret is only returned here.** |
+| `DELETE /api/tokens/{id}` | admin | Revoke token. 204. |
+
+## Projects and members
+
+| Method and path | Who | Description |
+|---|---|---|
+| `GET /api/projects` | any | Projects the caller is a member of (admin: all). |
+| `POST /api/projects` `{key, name, description?}` | human | Create; the creator becomes member. 409 if key exists. |
+| `GET /api/projects/{key}` | member | `ProjectView`. |
+| `PATCH /api/projects/{key}` `{name?, description?}` | member | The key cannot change. |
+| `DELETE /api/projects/{key}` | admin | Deletes the project with all its data. 204. |
+| `GET /api/projects/{key}/members` | member | List `UserRef`s. |
+| `PUT /api/projects/{key}/members/{userId}` | member | Add member (idempotent). 204. |
+| `DELETE /api/projects/{key}/members/{userId}` | member | Remove member. 409 if the user still has assigned tickets in the project. |
+
+## Tickets
+
+| Method and path | Description |
+|---|---|
+| `GET /api/projects/{key}/tickets` | List `TicketSummary` (page). Filters below. |
+| `POST /api/projects/{key}/tickets` | Create. Returns `TicketDetail`, 201. |
+| `GET /api/tickets/{ticketKey}` | `TicketDetail`. |
+| `PATCH /api/tickets/{ticketKey}` | Update. Returns `TicketDetail`. |
+| `POST /api/tickets/{ticketKey}/move` | Planning and board drag and drop. Returns `TicketDetail`. |
+| `DELETE /api/tickets/{ticketKey}` | Delete ticket with its comments. 204. |
+| `GET /api/tickets/next` | Next ticket for the caller (agent helper). 204 if none. |
+| `GET /api/projects/{key}/epics` | Epics with progress: `TicketDetail`s of type `EPIC` (without description), sorted by `sortOrder`. |
+
+**List filters** (all optional, combined with AND): `type`, `status` (repeatable), `assignee` (user id, `me` or `none`), `epic` (ticket key or `none`), `sprint` (sprint id, `backlog` or `active`), `q` (case-insensitive substring in title or description), `sort` (`order` default = `sortOrder` asc, `updated` = `updatedAt` desc, `priority`), `page`, `size`.
+
+**Create body**: `{ type, title, description?, status?, priority?, assigneeId?, epicKey?, sprintId? }`. Defaults: status `BACKLOG`, priority `MEDIUM`, no assignee. The caller is the reporter.
+
+**Patch body**: `{ title?, description?, status?, priority?, assigneeId?, epicKey?, sprintId?, version? }`. `assigneeId`, `epicKey` and `sprintId` accept `null` to clear. Changing `sprintId` through patch appends the ticket to the end of the target context. If `version` is given and differs from the stored one: 409.
+
+**Move body**: `{ sprintId, status?, afterKey? }`
+- `sprintId` is required: a sprint id, or `null` for the backlog.
+- `status` optional: set the status in the same call (board lanes).
+- `afterKey` optional: place the ticket directly after this ticket in the target context. Absent or `null` places it at the top.
+
+**Next**: `GET /api/tickets/next?project=APP&status=ANALYSIS&status=IN_PROGRESS` returns the first ticket assigned to the caller (optionally restricted to a project and statuses; default statuses: all except `BACKLOG` and `DONE`), ordered by priority (urgent first), then `sortOrder`. Returns `TicketDetail`.
+
+**System comments**: the service appends a `SYSTEM` comment authored by the actor when status, assignee, epic or sprint change, for example `Status: ANALYSIS → IN_PROGRESS`, `Assignee: alex → claude-code`, `Moved to sprint "Sprint 3"`, `Moved to backlog`.
+
+## Comments
+
+| Method and path | Description |
+|---|---|
+| `GET /api/tickets/{ticketKey}/comments` | All comments, oldest first (`CommentView[]`). |
+| `POST /api/tickets/{ticketKey}/comments` `{body}` | Add a `USER` comment. 201. |
+| `PATCH /api/comments/{id}` `{body}` | Edit own `USER` comment. |
+| `DELETE /api/comments/{id}` | Delete own `USER` comment (admin: any `USER` comment). 204. |
+
+## Sprints
+
+| Method and path | Description |
+|---|---|
+| `GET /api/projects/{key}/sprints?state=` | List `SprintView`s (optionally filtered by state). Order: active first, then planned by start date, then closed (newest first). |
+| `POST /api/projects/{key}/sprints` `{name, goal?, startDate?, endDate?}` | Create in state `PLANNED`. |
+| `PATCH /api/sprints/{id}` `{name?, goal?, startDate?, endDate?}` | Update (not for `CLOSED`). |
+| `POST /api/sprints/{id}/start` | `PLANNED` → `ACTIVE`; `startDate` defaults to today. 409 if another sprint is active. |
+| `POST /api/sprints/{id}/complete` `{moveOpenTo}` | `ACTIVE` → `CLOSED`. Tickets with status other than `DONE` move to `moveOpenTo`: `"BACKLOG"` or the id of a `PLANNED` sprint. `DONE` tickets stay in the closed sprint. `endDate` defaults to today. |
+| `DELETE /api/sprints/{id}` | Only `PLANNED`. Its tickets return to the backlog. 204. |
+
+## Health
+
+`GET /actuator/health` (unauthenticated) for the container health check.

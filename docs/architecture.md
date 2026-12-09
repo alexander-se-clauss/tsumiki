@@ -1,0 +1,135 @@
+# Architecture
+
+## Overview
+
+One deployable: a Spring Boot application that serves the REST API, the MCP endpoint and the built React frontend (static resources). One PostgreSQL database. The browser and agents talk to the same API.
+
+```
+Browser (React SPA) ──┐
+                      ├──> Spring Boot app ──> PostgreSQL
+Agents (REST / MCP) ──┘     web | mcp
+                            services (project, ticket, sprint, user, auth)
+```
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Backend | Java 21, Spring Boot 4.x (latest stable), Spring MVC, Spring Data JPA, Spring Security, Bean Validation, Lombok |
+| Database | PostgreSQL, Flyway migrations |
+| API docs | springdoc-openapi (`/v3/api-docs`) |
+| MCP | Official MCP Java SDK or Spring AI MCP server starter (decide in step 7), Streamable HTTP transport |
+| Backend tests | JUnit 5, Testcontainers (PostgreSQL), ArchUnit |
+| Frontend | React, TypeScript (strict, 6.0 until typescript-eslint supports 7), Vite, MUI + MUI icons, Redux Toolkit with RTK Query, React Router |
+| Frontend extras | `@hello-pangea/dnd` (drag and drop), `@mdxeditor/editor` (Markdown editing), `react-markdown` + `remark-gfm` (Markdown rendering) |
+| Frontend tests | Vitest, Testing Library |
+| Build | Maven (wrapper in `backend/`), `frontend-maven-plugin` builds the SPA and packs it into the jar |
+| Run | `Dockerfile` (multi-stage) and `compose.yaml` (app + db) |
+
+Anything else needs a reason and a note in this file.
+
+## Repository layout
+
+```
+tsumiki/
+  backend/            Maven project (Spring Boot)
+  frontend/           Vite project (React)
+  docs/               product, architecture, conventions, spec/, steps/
+  Dockerfile
+  compose.yaml
+  AGENTS.md  CLAUDE.md  README.md
+```
+
+## Backend structure
+
+Packages by feature under `dev.tsumiki`:
+
+```
+common/    Actor, exceptions (NotFound, Conflict, Forbidden, Validation), clock
+user/      UserService, UserView, commands; entity + repository (package-private)
+auth/      security config, session login, bearer token filter, ApiTokenService
+project/   ProjectService, members; entity + repository (package-private)
+ticket/    TicketService, CommentService, views, commands; entities + repositories (package-private)
+sprint/    SprintService; entity + repository (package-private)
+web/       REST controllers, request DTOs, exception handler, SPA forwarding
+mcp/       MCP adapter (optional, switch: tsumiki.mcp.enabled)
+```
+
+### Layering and boundaries
+
+- **Services** are the only public API of a feature. They take an `Actor` (id, login, type, admin) as first parameter, perform authorization (project membership), run in a transaction and return immutable **view records**. Input comes as **command records**.
+- **Entities and repositories are package-private** to their feature. Cross-feature access goes through the other feature's public service.
+- `web` and `mcp` are **adapters**: they translate HTTP/MCP into service calls and must not touch entities or repositories.
+- **`mcp` is isolated and replaceable**: nothing outside `mcp` may depend on it, it only uses public services, views and commands, and it is switched off with `tsumiki.mcp.enabled=false`. Another adapter (for example a CLI) could be added the same way.
+- ArchUnit tests enforce these rules (see step 1 for the skeleton, extended per step):
+  1. `..web..` and `..mcp..` must not depend on `..repository..`/entity classes.
+  2. No class outside `..mcp..` depends on `..mcp..`.
+  3. Feature packages must not depend on `..web..` or `..mcp..`.
+  4. Entities and repositories are only accessed from their own feature package.
+
+### Authorization model
+
+- Admin (`admin = true`, humans only): manage users, delete projects, see all projects.
+- Project member: full access to everything in the project.
+- Everyone else: no access. Resources of projects the actor cannot see answer **404**, not 403.
+- Assignees must be active members of the ticket's project.
+
+### Authentication
+
+- **Humans**: `POST /api/auth/login` creates a server session (cookie `JSESSIONID`, HttpOnly, SameSite=Lax). CSRF protection with the cookie/header pattern (`XSRF-TOKEN` / `X-XSRF-TOKEN`) as in Spring Security's SPA recipe.
+- **Agents**: `Authorization: Bearer tsk_...`. Tokens are random, shown once, stored as SHA-256 hash, revocable. Bearer requests are stateless and exempt from CSRF.
+- Both paths yield the same `Actor`. `/api/**` and `/mcp/**` require authentication; unauthenticated requests get a JSON 401, never a redirect.
+- Passwords: BCrypt, minimum length 8.
+- First start: an admin is created from `TSUMIKI_ADMIN_LOGIN` and `TSUMIKI_ADMIN_PASSWORD` if the user table is empty.
+
+### Concurrency and ordering
+
+- Tickets carry a `version` (JPA `@Version`). `PATCH` accepts an optional `version`; if given and stale the API answers **409**. Without it, last write wins (convenient for agents).
+- Ticket numbers: `update project set ticket_counter = ticket_counter + 1 ... returning` inside the creating transaction (race-free).
+- Ordering uses `sort_order` (double). The order is per context, where a context is a sprint or the backlog of a project. Moving places a ticket between two neighbours (midpoint); if the gap becomes too small the context is renumbered.
+
+### API conventions
+
+- JSON over HTTP, base path `/api`. Details in `docs/spec/api.md`.
+- Errors use RFC 7807 problem details (`application/problem+json`) with an `errors` map for validation problems.
+- Tickets are addressed by key (`/api/tickets/APP-42`). The key is globally unique.
+- No HATEOAS, no API versioning in the path for now.
+- Timestamps in ISO-8601 UTC.
+
+## Frontend structure
+
+```
+frontend/src/
+  app/         store, theme, router, hooks
+  api/         RTK Query base API (credentials, CSRF header, 401 handling), generated or typed endpoints, tag definitions
+  features/    auth, projects, tickets, epics, sprints, backlog, board, admin  (components + slices per feature)
+  components/  shared: MarkdownEditor, MarkdownView, StatusChip, PriorityIcon, UserSelect, ConfirmDialog, ...
+```
+
+- **Server state only in RTK Query.** Redux slices hold UI state only (filters, selected sprint, dialogs).
+- Cache invalidation by tags (`Project`, `Ticket`, `Comment`, `Sprint`, `User`). Lists poll every 15 seconds while visible (`pollingInterval`) so humans see agent changes without websockets.
+- API types come from the OpenAPI document (`@rtk-query/codegen-openapi` preferred; fallback: `openapi-typescript` types with hand-written endpoints). Decide in step 8, keep it in one place.
+- Styling with MUI components and the `sx` prop, one theme in `app/theme.ts`. No custom CSS framework.
+- Dev: Vite on :5173 proxies `/api` and `/mcp` to :8080. Prod: the SPA is served by Spring Boot; non-`/api`, non-`/mcp` paths forward to `index.html`.
+
+## Build and deployment
+
+- `./backend/mvnw -f backend package` builds the frontend (`frontend-maven-plugin`, working directory `../frontend`), copies `dist` into the jar's static resources and produces one executable jar.
+- `Dockerfile`: stage 1 builds with Maven (incl. Node), stage 2 runs on a slim JRE image.
+- `compose.yaml`: `db` (postgres) and `app`. For local development only `db` is started.
+- Configuration through environment variables (Spring's relaxed binding): `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `TSUMIKI_ADMIN_LOGIN`, `TSUMIKI_ADMIN_PASSWORD`, `TSUMIKI_MCP_ENABLED`.
+- Health: `/actuator/health` (only health exposed).
+
+## Decisions
+
+| Decision | Reason |
+|---|---|
+| Epics are tickets of type `EPIC` | One table, shared comments/status/assignee, less code |
+| Agents are users | No special concept needed, assignable and auditable |
+| Markdown as storage format | Agents read and write it natively, no conversion |
+| Free status transitions | Simple and robust for agents, rules can be added later |
+| One assignee | Keeps ownership clear and the model simple |
+| Spring Boot 4 instead of 3 | 3.5 left OSS support in mid-2026 |
+| Polling instead of websockets | Enough for the use case, far less complexity |
+| Session for humans, bearer token for agents | Standard, simple, no JWT handling |
+| MCP as isolated adapter | Replaceable and extendable without touching the core |
