@@ -1,5 +1,5 @@
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd'
-import { Button, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
+import { Button, FormControlLabel, Switch, Typography } from '@mui/material'
 import type { SerializedError } from '@reduxjs/toolkit'
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import { useState } from 'react'
@@ -9,6 +9,7 @@ import { useAppStore } from '../../app/hooks'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { ErrorSnackbar } from '../../components/ErrorSnackbar'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
+import { PageHeader } from '../../components/PageHeader'
 import { AssigneeFilter, EpicFilter, SearchFilter } from '../tickets/TicketFilters'
 import { useSetFilter } from '../tickets/useSetFilter'
 import { BacklogSection } from './BacklogSection'
@@ -69,25 +70,28 @@ export function BacklogTab({ projectKey }: { projectKey: string }) {
 
   return (
     <>
-      <Stack direction="row" spacing={1.5} sx={{ mb: 3, alignItems: 'center' }}>
+      <PageHeader
+        actions={
+          <Button variant="outlined" onClick={() => setCreating(true)} disabled={!sprints}>
+            Create sprint
+          </Button>
+        }
+      >
         <SearchFilter />
         <AssigneeFilter projectKey={projectKey} />
         <EpicFilter projectKey={projectKey} />
         <FormControlLabel
           label="Hide done"
+          sx={{ mx: 0.5, '& .MuiFormControlLabel-label': { typography: 'body2' } }}
           control={
             <Switch
+              size="small"
               checked={filters.hideDone}
               onChange={(e) => setFilter('showDone', e.target.checked ? [] : ['1'])}
             />
           }
         />
-        <Stack sx={{ flex: 1, alignItems: 'flex-end' }}>
-          <Button variant="outlined" onClick={() => setCreating(true)} disabled={!sprints}>
-            Create sprint
-          </Button>
-        </Stack>
-      </Stack>
+      </PageHeader>
       {error ? (
         <ErrorAlert error={error} />
       ) : !sprints ? (

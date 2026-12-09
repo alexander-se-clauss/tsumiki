@@ -59,11 +59,9 @@ describe('user administration', () => {
       http.get('/api/auth/me', () => HttpResponse.json({ ...admin, admin: false })),
       http.get('/api/projects', () => HttpResponse.json([])),
     )
-    const user = userEvent.setup()
     renderApp('/admin/users')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'User menu' }))
-    expect(screen.queryByRole('menuitem', { name: 'Admin' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
   })
 })

@@ -44,7 +44,7 @@
 - Every list has an empty state, every request a loading and an error state (MUI `Skeleton`, `Alert`).
 - Forms: controlled MUI inputs, simple validation, server errors shown inline. No form library unless it clearly pays off.
 - Accessibility basics: labels on inputs, `aria-label` on icon buttons, keyboard-usable dialogs.
-- Visual style: clean and calm, lots of whitespace, text first, icons only where they help (status, priority, actions). Light theme.
+- Visual style: clean and calm, text first, icons only where they help (status, priority, actions). Light theme: ink on near-white, warm greys, hairline borders, one vermilion accent used sparingly (primary action, current page, active sprint). Navigation lives in the left sidebar; each page has one `PageHeader` toolbar and never repeats the project name. See `docs/steps/14-ui-redesign.md`.
 
 ## Frontend tests
 

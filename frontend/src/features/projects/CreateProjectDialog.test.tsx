@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -42,9 +42,9 @@ describe('create project dialog', () => {
     await user.type(screen.getByLabelText(/Key/), 'pp')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
-    expect(await screen.findByRole('heading', { name: 'My App' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /My App/ })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/p/APP/board')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/p/APP/board'))
     expect(projects[0]).toMatchObject({ key: 'APP', name: 'My App' })
     expect(csrfHeaders).toEqual(['csrf-123'])
   })

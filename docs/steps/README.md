@@ -2,7 +2,7 @@
 
 Work through the steps in order. Each step is small enough for one focused session and ends with a green build. Tick the box when the acceptance criteria are met. Rules for working are in `AGENTS.md`.
 
-Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents can already use the tool while the UI is built), steps 8 to 12 build the frontend, step 13 polishes and packages.
+Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents can already use the tool while the UI is built), steps 8 to 12 build the frontend, step 13 polishes and packages, step 14 redesigns the UI.
 
 - [x] [01 Project skeleton](01-skeleton.md)
 - [x] [02 Database schema and persistence](02-schema.md)
@@ -17,6 +17,7 @@ Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents 
 - [x] [11 Board](11-board.md)
 - [x] [12 Epics, project settings and admin UI](12-epics-settings-admin.md)
 - [x] [13 Polish and release](13-polish-release.md)
+- [x] [14 UI redesign](14-ui-redesign.md)
 
 ## Step file format
 

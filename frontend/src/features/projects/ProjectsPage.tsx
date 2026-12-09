@@ -1,4 +1,4 @@
-import { Button, Chip, List, ListItemButton, ListItemText, Paper, Typography } from '@mui/material'
+import { Box, Button, CardActionArea, Paper, Typography } from '@mui/material'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { listPolling, useListProjectsQuery } from '../../api/api'
@@ -33,21 +33,34 @@ export function ProjectsPage() {
         </Paper>
       )}
       {projects && projects.length > 0 && (
-        <Paper>
-          <List disablePadding>
-            {projects.map((p, i) => (
-              <ListItemButton
-                key={p.key}
-                component={Link}
-                to={`/p/${p.key}`}
-                divider={i < projects.length - 1}
-              >
-                <Chip label={p.key} size="small" sx={{ mr: 2, fontFamily: 'monospace' }} />
-                <ListItemText primary={p.name} secondary={p.description || undefined} />
-              </ListItemButton>
-            ))}
-          </List>
-        </Paper>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+            gap: 2,
+          }}
+        >
+          {projects.map((p) => (
+            <Paper
+              key={p.key}
+              sx={{ '&:hover': { borderColor: 'grey.300' }, transition: 'border-color 120ms' }}
+            >
+              <CardActionArea component={Link} to={`/p/${p.key}`} sx={{ p: 2, height: '100%' }}>
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                  {p.key}
+                </Typography>
+                <Typography variant="h2" sx={{ fontSize: '1rem' }}>
+                  {p.name}
+                </Typography>
+                {p.description && (
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    {p.description}
+                  </Typography>
+                )}
+              </CardActionArea>
+            </Paper>
+          ))}
+        </Box>
       )}
       {creating && <CreateProjectDialog onClose={() => setCreating(false)} />}
     </>

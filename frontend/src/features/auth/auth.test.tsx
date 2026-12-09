@@ -56,7 +56,8 @@ describe('authentication', () => {
 
     await signIn('secret123')
 
-    expect(await screen.findByRole('heading', { name: 'My App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Tickets' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /My App/ })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/p/APP/tickets')
   })
 

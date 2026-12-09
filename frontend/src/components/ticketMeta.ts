@@ -17,3 +17,13 @@ export function label(value: string): string {
 export function projectKeyOf(ticketKey: string): string {
   return ticketKey.split('-')[0]
 }
+
+/** One soft tone per status: `dot` for markers, `bg`/`fg` for chips. */
+export const STATUS_COLORS: Record<Status, { dot: string; bg: string; fg: string }> = {
+  BACKLOG: { dot: '#b5b1ab', bg: '#f1efec', fg: '#57534e' },
+  DRAFT: { dot: '#d9a63a', bg: '#fbf3df', fg: '#80591a' },
+  ANALYSIS: { dot: '#4f8fc0', bg: '#e8f1f8', fg: '#2c5a80' },
+  IN_PROGRESS: { dot: '#3d5ccc', bg: '#e9edfa', fg: '#2c3f8c' },
+  REVIEW: { dot: '#9a5cc4', bg: '#f3ebf8', fg: '#653a82' },
+  DONE: { dot: '#4c9a6a', bg: '#e6f2ea', fg: '#2d6544' },
+}

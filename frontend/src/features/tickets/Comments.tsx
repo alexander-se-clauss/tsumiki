@@ -17,7 +17,8 @@ import { formatDateTime } from '../../components/format'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { MarkdownEditor } from '../../components/MarkdownEditor'
 import { MarkdownView } from '../../components/MarkdownView'
-import { UserLabel } from '../../components/UserLabel'
+import { label, PRIORITIES, STATUSES, TYPES } from '../../components/ticketMeta'
+import { UserAvatar, UserLabel } from '../../components/UserLabel'
 
 /** Comments of a ticket, oldest first, with an add box at the end. */
 export function Comments({ ticketKey }: { ticketKey: string }) {
@@ -50,11 +51,23 @@ export function Comments({ ticketKey }: { ticketKey: string }) {
   )
 }
 
+const ENUMS: string[] = [...STATUSES, ...PRIORITIES, ...TYPES]
+
+/** A change logged by the server, e.g. "Status: BACKLOG → REVIEW", with readable enum values. */
 function SystemComment({ comment }: { comment: CommentView }) {
+  const body = comment.body.replace(/\b[A-Z][A-Z_]+\b/g, (word) =>
+    ENUMS.includes(word) ? label(word) : word,
+  )
   return (
-    <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>
-      {comment.author.name} · {comment.body} · {formatDateTime(comment.createdAt)}
-    </Typography>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 1.5 }}>
+      <UserAvatar user={comment.author} size={20} />
+      <Typography variant="body2" color="text.secondary">
+        <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>
+          {comment.author.name}
+        </Box>{' '}
+        · {body} · {formatDateTime(comment.createdAt)}
+      </Typography>
+    </Stack>
   )
 }
 
@@ -77,8 +90,8 @@ function UserComment({ comment }: { comment: CommentView }) {
   }
 
   return (
-    <Paper sx={{ p: 1.5 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
+    <Paper sx={{ p: 1.5, px: 2 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
         <UserLabel user={comment.author} />
         <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
           {formatDateTime(comment.createdAt)}

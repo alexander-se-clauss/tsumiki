@@ -35,12 +35,20 @@ export function EpicTickets({ epic, projectKey }: { epic: TicketDetail; projectK
         <Paper>
           <List dense disablePadding>
             {data.items.map((t) => (
-              <ListItem key={t.key} divider sx={{ gap: 1.5 }}>
+              <ListItem key={t.key} divider sx={{ gap: 1.5, minHeight: 40 }}>
                 <TypeIcon type={t.type} />
-                <TicketKey ticketKey={t.key} />
-                <Typography sx={{ flexGrow: 1 }}>{t.title}</Typography>
-                <StatusChip status={t.status} />
-                <UserLabel user={t.assignee} />
+                <Box sx={{ width: 72, flexShrink: 0 }}>
+                  <TicketKey ticketKey={t.key} />
+                </Box>
+                <Typography noWrap sx={{ flexGrow: 1 }}>
+                  {t.title}
+                </Typography>
+                <Box sx={{ width: 96, flexShrink: 0, textAlign: 'right' }}>
+                  <StatusChip status={t.status} />
+                </Box>
+                <Box sx={{ width: 140, flexShrink: 0, typography: 'body2' }}>
+                  <UserLabel user={t.assignee} />
+                </Box>
               </ListItem>
             ))}
           </List>

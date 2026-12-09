@@ -67,6 +67,7 @@ describe('board tab', () => {
 
     expect(await screen.findByText('APP-1')).toBeInTheDocument()
     expect(screen.getByText('Ship login')).toBeInTheDocument()
+    expect(screen.getByText(/0\/3 done/)).toBeInTheDocument()
     expect(lane('In progress').getByText('APP-1')).toBeInTheDocument()
     expect(lane('Review').getByRole('heading')).toHaveTextContent('Review · 2')
 

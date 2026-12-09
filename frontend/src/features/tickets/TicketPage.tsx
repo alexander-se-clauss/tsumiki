@@ -2,18 +2,16 @@ import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Grid,
   IconButton,
-  Link,
   Stack,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import {
   listPolling,
   useDeleteTicketMutation,
@@ -62,19 +60,18 @@ export function TicketPage() {
 
   return (
     <>
-      <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
-        <Breadcrumbs sx={{ flexGrow: 1 }}>
-          <Link component={RouterLink} to={`/p/${projectKey}/tickets`} underline="hover">
-            {projectKey}
-          </Link>
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-            <TypeIcon type={ticket.type} />
-            <Typography color="text.primary">{ticket.key}</Typography>
-          </Stack>
-        </Breadcrumbs>
+      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mb: 0.5 }}>
+        <TypeIcon type={ticket.type} />
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ flexGrow: 1, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}
+        >
+          {ticket.key}
+        </Typography>
         <Tooltip title="Delete ticket">
           <IconButton aria-label="Delete ticket" onClick={() => setDeleting(true)}>
-            <DeleteOutlined />
+            <DeleteOutlined fontSize="small" />
           </IconButton>
         </Tooltip>
       </Stack>
@@ -103,9 +100,9 @@ export function TicketPage() {
           </Box>
         )
       )}
-      <Grid container spacing={3}>
+      <Grid container spacing={5}>
         <Grid size={{ xs: 12, md: 8 }}>
-          <Stack spacing={3}>
+          <Stack spacing={4}>
             <EditableTitle ticket={ticket} onSave={update.save} />
             <Description ticket={ticket} onSave={update.save} />
             {ticket.type === 'EPIC' && <EpicTickets epic={ticket} projectKey={projectKey} />}
@@ -166,11 +163,12 @@ function EditableTitle({ ticket, onSave }: EditProps) {
         onClick={() => setDraft(ticket.title)}
         onKeyDown={(e) => e.key === 'Enter' && setDraft(ticket.title)}
         sx={{
+          fontSize: '1.625rem',
+          lineHeight: 1.25,
           cursor: 'text',
           borderRadius: 1,
-          mx: -0.5,
-          px: 0.5,
-          '&:hover': { bgcolor: 'grey.100' },
+          // A ring instead of padding keeps the title aligned with the text below.
+          '&:hover': { bgcolor: 'grey.100', boxShadow: (t) => `0 0 0 6px ${t.palette.grey[100]}` },
         }}
       >
         {ticket.title}
@@ -190,7 +188,12 @@ function EditableTitle({ ticket, onSave }: EditProps) {
           setDraft(null)
         }
       }}
-      slotProps={{ htmlInput: { 'aria-label': 'Title', sx: { typography: 'h1' } } }}
+      slotProps={{
+        htmlInput: {
+          'aria-label': 'Title',
+          sx: { typography: 'h1', fontSize: '1.625rem', lineHeight: 1.25 },
+        },
+      }}
       autoFocus
       fullWidth
     />

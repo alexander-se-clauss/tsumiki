@@ -1,6 +1,15 @@
-import { Checkbox, InputAdornment, ListItemText, MenuItem, Stack, TextField } from '@mui/material'
+import {
+  Box,
+  Checkbox,
+  InputAdornment,
+  ListItemText,
+  MenuItem,
+  Select,
+  Stack,
+  TextField,
+} from '@mui/material'
 import Search from '@mui/icons-material/Search'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useListEpicsQuery, useListMembersQuery } from '../../api/api'
 import { label, STATUSES, TYPES } from '../../components/ticketMeta'
@@ -15,7 +24,7 @@ export function TicketFilters({ projectKey }: { projectKey: string }) {
 
   const statuses = params.getAll('status')
   return (
-    <Stack direction="row" spacing={1.5} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1.5 }}>
+    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
       <SearchFilter />
       <FilterSelect
         label="Type"
@@ -23,22 +32,12 @@ export function TicketFilters({ projectKey }: { projectKey: string }) {
         onChange={(v) => setFilter('type', [v])}
         options={TYPES.map((t) => [t, label(t)])}
       />
-      <TextField
-        select
+      <LabelledSelect
         label="Status"
         value={statuses}
-        // A multiple select yields an array, typed as string by TextField.
-        onChange={(e) => setFilter('status', e.target.value as unknown as string[])}
-        slotProps={{
-          select: {
-            multiple: true,
-            displayEmpty: true,
-            renderValue: (selected) =>
-              (selected as string[]).length ? (selected as string[]).map(label).join(', ') : 'Any',
-          },
-          inputLabel: { shrink: true },
-        }}
-        sx={{ width: 200 }}
+        multiple
+        onChange={(v) => setFilter('status', v as string[])}
+        text={statuses.length ? statuses.map(label).join(', ') : 'Any'}
       >
         {STATUSES.map((s) => (
           <MenuItem key={s} value={s} dense>
@@ -46,7 +45,7 @@ export function TicketFilters({ projectKey }: { projectKey: string }) {
             <ListItemText primary={label(s)} />
           </MenuItem>
         ))}
-      </TextField>
+      </LabelledSelect>
       <AssigneeFilter projectKey={projectKey} />
       <EpicFilter projectKey={projectKey} />
     </Stack>
@@ -85,7 +84,7 @@ export function SearchFilter() {
           ),
         },
       }}
-      sx={{ width: 240 }}
+      sx={{ width: 220 }}
     />
   )
 }
@@ -135,15 +134,9 @@ type FilterSelectProps = {
 function FilterSelect({ label, value, onChange, options }: FilterSelectProps) {
   // Keep an unknown URL value renderable (for example an epic that no longer exists).
   const known = value === '' || options.some(([v]) => v === value)
+  const text = value === '' ? 'Any' : (options.find(([v]) => v === value)?.[1] ?? value)
   return (
-    <TextField
-      select
-      label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-      sx={{ width: 160 }}
-    >
+    <LabelledSelect label={label} value={value} onChange={(v) => onChange(v as string)} text={text}>
       <MenuItem value="">Any</MenuItem>
       {!known && <MenuItem value={value}>{value}</MenuItem>}
       {options.map(([v, text]) => (
@@ -151,6 +144,39 @@ function FilterSelect({ label, value, onChange, options }: FilterSelectProps) {
           {text}
         </MenuItem>
       ))}
-    </TextField>
+    </LabelledSelect>
+  )
+}
+
+type LabelledSelectProps = {
+  label: string
+  value: string | string[]
+  multiple?: boolean
+  onChange: (value: string | string[]) => void
+  text: string
+  children: ReactNode
+}
+
+/** A compact toolbar select that shows its label inline: "Assignee: Any". */
+function LabelledSelect({ label, value, multiple, onChange, text, children }: LabelledSelectProps) {
+  return (
+    <Select
+      inputProps={{ 'aria-label': label }}
+      value={value}
+      multiple={multiple}
+      displayEmpty
+      onChange={(e) => onChange(e.target.value)}
+      renderValue={() => (
+        <>
+          <Box component="span" sx={{ color: 'text.secondary' }}>
+            {label}:
+          </Box>{' '}
+          {text}
+        </>
+      )}
+      sx={{ maxWidth: 240 }}
+    >
+      {children}
+    </Select>
   )
 }

@@ -8,13 +8,17 @@ import {
   TablePagination,
   TableRow,
   TableSortLabel,
+  Stack,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import { useNavigate, useSearchParams } from 'react-router'
 import { listPolling, useListTicketsQuery, type ListTicketsApiArg } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
-import { formatDateTime } from '../../components/format'
+import { EpicChip } from '../../components/EpicChip'
+import { formatDateTime, formatShortDate } from '../../components/format'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
+import { PageHeader } from '../../components/PageHeader'
 import { PriorityIcon } from '../../components/PriorityIcon'
 import { StatusChip } from '../../components/StatusChip'
 import { TicketKey } from '../../components/TicketKey'
@@ -66,7 +70,12 @@ export function TicketsTab({ projectKey }: { projectKey: string }) {
 
   return (
     <>
-      <TicketFilters projectKey={projectKey} />
+      <PageHeader
+        title="Tickets"
+        meta={data && (data.total === 1 ? '1 ticket' : `${data.total} tickets`)}
+      >
+        <TicketFilters projectKey={projectKey} />
+      </PageHeader>
       {error ? (
         <ErrorAlert error={error} />
       ) : !data ? (
@@ -81,9 +90,8 @@ export function TicketsTab({ projectKey }: { projectKey: string }) {
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>{sortHeader('order')}</TableCell>
-                  <TableCell>Type</TableCell>
-                  <TableCell sx={{ width: '40%' }}>Title</TableCell>
+                  <TableCell sx={{ width: 110 }}>{sortHeader('order')}</TableCell>
+                  <TableCell>Title</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell>{sortHeader('priority')}</TableCell>
                   <TableCell>Assignee</TableCell>
@@ -100,24 +108,28 @@ export function TicketsTab({ projectKey }: { projectKey: string }) {
                     sx={{ cursor: 'pointer' }}
                   >
                     <TableCell>
-                      <TicketKey ticketKey={t.key} />
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                        <TypeIcon type={t.type} />
+                        <TicketKey ticketKey={t.key} />
+                      </Stack>
                     </TableCell>
-                    <TableCell>
-                      <TypeIcon type={t.type} />
-                    </TableCell>
-                    <TableCell>{t.title}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem' }}>{t.title}</TableCell>
                     <TableCell>
                       <StatusChip status={t.status} />
                     </TableCell>
                     <TableCell>
                       <PriorityIcon priority={t.priority} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ maxWidth: 180 }}>
                       <UserLabel user={t.assignee} />
                     </TableCell>
-                    <TableCell>{t.epic?.title}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {formatDateTime(t.updatedAt)}
+                    <TableCell sx={{ maxWidth: 200 }}>
+                      {t.epic && <EpicChip epic={t.epic} maxWidth="100%" />}
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>
+                      <Tooltip title={formatDateTime(t.updatedAt)}>
+                        <span>{formatShortDate(new Date(t.updatedAt))}</span>
+                      </Tooltip>
                     </TableCell>
                   </TableRow>
                 ))}
