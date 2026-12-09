@@ -4,54 +4,19 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useListEpicsQuery, useListMembersQuery } from '../../api/api'
 import { label, STATUSES, TYPES } from '../../components/ticketMeta'
+import { useSetFilter } from './useSetFilter'
 
 const SEARCH_DEBOUNCE_MS = 300
 
 /** Filter bar of the tickets table. The filters live in the URL query; changing one resets the page. */
 export function TicketFilters({ projectKey }: { projectKey: string }) {
-  const [params, setParams] = useSearchParams()
-  const { data: members = [] } = useListMembersQuery({ key: projectKey })
-  const { data: epics = [] } = useListEpicsQuery({ key: projectKey })
-  const [search, setSearch] = useState(params.get('q') ?? '')
-
-  function setFilter(name: string, values: string[]) {
-    const next = new URLSearchParams(params)
-    next.delete(name)
-    next.delete('page')
-    values.filter(Boolean).forEach((v) => next.append(name, v))
-    setParams(next)
-  }
-
-  // An effect event sees the latest URL when the timer fires, not the one from when typing started.
-  const applySearch = useEffectEvent(() => {
-    if (search.trim() !== (params.get('q') ?? '')) {
-      setFilter('q', [search.trim()])
-    }
-  })
-  useEffect(() => {
-    const timer = window.setTimeout(applySearch, SEARCH_DEBOUNCE_MS)
-    return () => window.clearTimeout(timer)
-  }, [search])
+  const [params] = useSearchParams()
+  const setFilter = useSetFilter()
 
   const statuses = params.getAll('status')
   return (
     <Stack direction="row" spacing={1.5} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1.5 }}>
-      <TextField
-        placeholder="Search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        slotProps={{
-          htmlInput: { 'aria-label': 'Search' },
-          input: {
-            startAdornment: (
-              <InputAdornment position="start">
-                <Search fontSize="small" />
-              </InputAdornment>
-            ),
-          },
-        }}
-        sx={{ width: 240 }}
-      />
+      <SearchFilter />
       <FilterSelect
         label="Type"
         value={params.get('type') ?? ''}
@@ -82,26 +47,81 @@ export function TicketFilters({ projectKey }: { projectKey: string }) {
           </MenuItem>
         ))}
       </TextField>
-      <FilterSelect
-        label="Assignee"
-        value={params.get('assignee') ?? ''}
-        onChange={(v) => setFilter('assignee', [v])}
-        options={[
-          ['me', 'Me'],
-          ['none', 'Unassigned'],
-          ...members.map((m): [string, string] => [String(m.id), m.name]),
-        ]}
-      />
-      <FilterSelect
-        label="Epic"
-        value={params.get('epic') ?? ''}
-        onChange={(v) => setFilter('epic', [v])}
-        options={[
-          ['none', 'No epic'],
-          ...epics.map((e): [string, string] => [e.key, `${e.key} ${e.title}`]),
-        ]}
-      />
+      <AssigneeFilter projectKey={projectKey} />
+      <EpicFilter projectKey={projectKey} />
     </Stack>
+  )
+}
+
+/** Text search, written to the URL query parameter `q` after a short pause in typing. */
+export function SearchFilter() {
+  const [params] = useSearchParams()
+  const setFilter = useSetFilter()
+  const [search, setSearch] = useState(params.get('q') ?? '')
+
+  // An effect event sees the latest URL when the timer fires, not the one from when typing started.
+  const applySearch = useEffectEvent(() => {
+    if (search.trim() !== (params.get('q') ?? '')) {
+      setFilter('q', [search.trim()])
+    }
+  })
+  useEffect(() => {
+    const timer = window.setTimeout(applySearch, SEARCH_DEBOUNCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  return (
+    <TextField
+      placeholder="Search"
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+      slotProps={{
+        htmlInput: { 'aria-label': 'Search' },
+        input: {
+          startAdornment: (
+            <InputAdornment position="start">
+              <Search fontSize="small" />
+            </InputAdornment>
+          ),
+        },
+      }}
+      sx={{ width: 240 }}
+    />
+  )
+}
+
+export function AssigneeFilter({ projectKey }: { projectKey: string }) {
+  const [params] = useSearchParams()
+  const setFilter = useSetFilter()
+  const { data: members = [] } = useListMembersQuery({ key: projectKey })
+  return (
+    <FilterSelect
+      label="Assignee"
+      value={params.get('assignee') ?? ''}
+      onChange={(v) => setFilter('assignee', [v])}
+      options={[
+        ['me', 'Me'],
+        ['none', 'Unassigned'],
+        ...members.map((m): [string, string] => [String(m.id), m.name]),
+      ]}
+    />
+  )
+}
+
+export function EpicFilter({ projectKey }: { projectKey: string }) {
+  const [params] = useSearchParams()
+  const setFilter = useSetFilter()
+  const { data: epics = [] } = useListEpicsQuery({ key: projectKey })
+  return (
+    <FilterSelect
+      label="Epic"
+      value={params.get('epic') ?? ''}
+      onChange={(v) => setFilter('epic', [v])}
+      options={[
+        ['none', 'No epic'],
+        ...epics.map((e): [string, string] => [e.key, `${e.key} ${e.title}`]),
+      ]}
+    />
   )
 }
 
