@@ -285,6 +285,22 @@ class TicketServiceTest {
     }
 
     @Test
+    void nextSkipsEpicsAndReviewAndTakesBacklogTicketsOfTheActiveSprint() {
+        Actor claude = new Actor(claudeId, "claude", UserType.AGENT, false);
+        long sprintId = data.sprint(projectId, SprintState.ACTIVE);
+        ticketService.create(alice, "APP", new CreateTicketCommand(TicketType.EPIC, "Epic", null,
+                TicketStatus.REVIEW, Priority.URGENT, claudeId, null, null));
+        ticketService.create(alice, "APP", assigned("Review", TicketStatus.REVIEW, Priority.URGENT));
+        ticketService.create(alice, "APP", assigned("Backlog", TicketStatus.BACKLOG, Priority.URGENT));
+        ticketService.create(alice, "APP", new CreateTicketCommand(TicketType.TASK, "Planned", null,
+                TicketStatus.BACKLOG, Priority.LOW, claudeId, null, sprintId));
+
+        assertThat(ticketService.next(claude, null, null).orElseThrow().key()).isEqualTo("APP-4");
+        assertThat(ticketService.next(claude, "APP", List.of(TicketStatus.REVIEW)).orElseThrow().key())
+                .isEqualTo("APP-2");
+    }
+
+    @Test
     void listsEpicsInOrderWithProgressAndWithoutDescription() {
         long second = data.ticket(projectId, TicketType.EPIC, aliceId);
         long first = data.ticket(projectId, TicketType.EPIC, aliceId);

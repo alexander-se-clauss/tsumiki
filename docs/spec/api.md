@@ -118,7 +118,7 @@ Passwords have 8 to 72 bytes (BCrypt limit). Logins are unique ignoring case (40
 - `afterKey` optional: place the ticket directly after this ticket in the target context (400 if it is not there). Absent or `null` places it at the top.
 - The new `sortOrder` is the midpoint between `afterKey` and the following ticket (`afterKey` + 1000 at the end, first − 1000 at the top). If the gap falls below `1e-6`, the context is renumbered in steps of 1000 first.
 
-**Next**: `GET /api/tickets/next?project=APP&status=ANALYSIS&status=IN_PROGRESS` returns the first ticket assigned to the caller (optionally restricted to a project and statuses; default statuses: all except `BACKLOG` and `DONE`), ordered by priority (urgent first), then `sortOrder`. Returns `TicketDetail`.
+**Next**: `GET /api/tickets/next?project=APP&status=ANALYSIS&status=IN_PROGRESS` returns the first ticket assigned to the caller, ordered by priority (urgent first), then `sortOrder`, optionally restricted to a project. Epics are never returned. By default it returns tickets in `DRAFT`, `ANALYSIS` or `IN_PROGRESS`, and `BACKLOG` tickets in the active sprint of their project (planned and ready); `REVIEW` and `DONE` are skipped. An explicit `status` list replaces this default by a plain status filter (e.g. `status=REVIEW` for a reviewing agent). Returns `TicketDetail`.
 
 **System comments**: the service appends one `SYSTEM` comment authored by the actor per real change of status, assignee, epic or sprint (through patch or move), with exactly these texts:
 

@@ -155,6 +155,12 @@ public class SprintService {
         return sprints.findByProjectIdAndState(projectId, SprintState.ACTIVE).map(SprintService::toRef);
     }
 
+    /** For other features: the ids of the active sprints of all projects. */
+    @Transactional(readOnly = true)
+    public List<Long> findActiveIds() {
+        return sprints.findByState(SprintState.ACTIVE).stream().map(SprintEntity::getId).toList();
+    }
+
     private SprintEntity sprint(Actor actor, long id) {
         return sprints.findById(id)
                 .filter(sprint -> projectService.canAccess(actor, sprint.getProjectId()))
