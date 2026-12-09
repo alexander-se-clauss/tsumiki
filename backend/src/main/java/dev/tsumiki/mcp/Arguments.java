@@ -1,6 +1,8 @@
 package dev.tsumiki.mcp;
 
 import dev.tsumiki.common.ValidationException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +41,18 @@ public final class Arguments {
             return number.longValue();
         }
         throw new ValidationException(name, "must be an integer");
+    }
+
+    LocalDate date(String name) {
+        String value = string(name);
+        if (value == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new ValidationException(name, "must be a date like 2026-12-14");
+        }
     }
 
     <E extends Enum<E>> E enumValue(String name, Class<E> type) {
