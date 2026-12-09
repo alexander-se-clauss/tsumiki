@@ -1,16 +1,28 @@
-import { Tab, Tabs, Typography } from '@mui/material'
-import { useParams } from 'react-router'
+import { Button, Tab, Tabs, Typography } from '@mui/material'
+import { useState } from 'react'
+import { Navigate, Route, Link as RouterLink, Routes, useParams } from 'react-router'
 import { useGetProjectQuery } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PageHeader } from '../../components/PageHeader'
+import { CreateTicketDialog } from '../tickets/CreateTicketDialog'
+import { TicketsTab } from '../tickets/TicketsTab'
 
-// The tabs get their content in later steps; until then they are disabled.
-const TABS = ['Board', 'Backlog', 'Epics', 'Tickets', 'Settings']
+// Tabs without a path get their content in later steps; until then they are disabled.
+const TABS = [
+  { label: 'Board' },
+  { label: 'Backlog' },
+  { label: 'Epics' },
+  { label: 'Tickets', path: 'tickets' },
+  { label: 'Settings' },
+]
 
 export function ProjectPage() {
-  const key = useParams().key ?? ''
+  const params = useParams()
+  const key = params.key ?? ''
+  const tab = params['*']?.split('/')[0]
   const { data: project, error } = useGetProjectQuery({ key })
+  const [creating, setCreating] = useState(false)
 
   if (error) {
     return <ErrorAlert error={error} />
@@ -20,17 +32,36 @@ export function ProjectPage() {
   }
   return (
     <>
-      <PageHeader title={project.name} />
+      <PageHeader
+        title={project.name}
+        actions={
+          <Button variant="contained" onClick={() => setCreating(true)}>
+            Create ticket
+          </Button>
+        }
+      />
       {project.description && (
         <Typography color="text.secondary" sx={{ mt: -2, mb: 2 }}>
           {project.description}
         </Typography>
       )}
-      <Tabs value={false} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        {TABS.map((label) => (
-          <Tab key={label} label={label} disabled />
-        ))}
+      <Tabs
+        value={TABS.some((t) => t.path === tab) ? tab : false}
+        sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}
+      >
+        {TABS.map((t) =>
+          t.path ? (
+            <Tab key={t.label} label={t.label} value={t.path} component={RouterLink} to={t.path} />
+          ) : (
+            <Tab key={t.label} label={t.label} disabled />
+          ),
+        )}
       </Tabs>
+      <Routes>
+        <Route index element={<Navigate to="tickets" replace />} />
+        <Route path="tickets" element={<TicketsTab projectKey={key} />} />
+      </Routes>
+      {creating && <CreateTicketDialog projectKey={key} onClose={() => setCreating(false)} />}
     </>
   )
 }

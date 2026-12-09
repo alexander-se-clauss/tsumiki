@@ -52,12 +52,12 @@ describe('authentication', () => {
 
   it('returns to the originally requested page after login', async () => {
     backend('secret123')
-    const router = renderApp('/p/APP')
+    const router = renderApp('/p/APP/tickets')
 
     await signIn('secret123')
 
     expect(await screen.findByRole('heading', { name: 'My App' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/p/APP')
+    expect(router.state.location.pathname).toBe('/p/APP/tickets')
   })
 
   it('fetches the CSRF token before logging in from a freshly opened login page', async () => {

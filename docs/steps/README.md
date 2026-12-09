@@ -12,7 +12,7 @@ Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents 
 - [x] [06 Comments, epics and sprints API](06-comments-sprints.md)
 - [x] [07 MCP adapter and agent guide](07-mcp.md)
 - [x] [08 Frontend foundation](08-frontend-foundation.md)
-- [ ] [09 Tickets UI](09-tickets-ui.md)
+- [x] [09 Tickets UI](09-tickets-ui.md)
 - [ ] [10 Backlog and sprints UI](10-backlog-sprints-ui.md)
 - [ ] [11 Board](11-board.md)
 - [ ] [12 Epics, project settings and admin UI](12-epics-settings-admin.md)
