@@ -123,6 +123,12 @@ public class ProjectService {
         return new ProjectRef(project.getId(), project.getKey());
     }
 
+    /** For other features: whether the actor may access the project (member or admin). */
+    @Transactional(readOnly = true)
+    public boolean canAccess(Actor actor, long projectId) {
+        return actor.admin() || members.existsById(new ProjectMemberId(projectId, actor.userId()));
+    }
+
     /** For other features: whether the user is an active member of the project (assignee check). */
     @Transactional(readOnly = true)
     public boolean isActiveMember(String key, long userId) {

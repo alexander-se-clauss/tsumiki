@@ -50,6 +50,11 @@ class TicketController {
         return ticketService.create(actor, key, body);
     }
 
+    @GetMapping("/projects/{key}/epics")
+    List<TicketDetail> epics(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
+        return ticketService.epics(actor, key);
+    }
+
     @GetMapping("/tickets/{ticketKey}")
     TicketDetail get(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey) {
         return ticketService.get(actor, ticketKey);

@@ -57,6 +57,15 @@ class TicketApiTest extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DONE"));
 
+        mvc.perform(browser.send(post("/api/projects/APP/tickets"))
+                .content("{\"type\":\"EPIC\",\"title\":\"Login\",\"description\":\"Long\"}"));
+        mvc.perform(browser.send(get("/api/projects/APP/epics")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].key").value("APP-2"))
+                .andExpect(jsonPath("$[0].description").value(""))
+                .andExpect(jsonPath("$[0].progress.total").value(0));
+
         mvc.perform(browser.send(delete("/api/tickets/APP-1"))).andExpect(status().isNoContent());
         mvc.perform(browser.send(get("/api/tickets/APP-1"))).andExpect(status().isNotFound());
     }

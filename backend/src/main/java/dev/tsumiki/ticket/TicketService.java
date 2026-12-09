@@ -8,6 +8,8 @@ import dev.tsumiki.common.ValidationException;
 import dev.tsumiki.project.MemberRemovingEvent;
 import dev.tsumiki.project.ProjectRef;
 import dev.tsumiki.project.ProjectService;
+import dev.tsumiki.sprint.SprintCompletingEvent;
+import dev.tsumiki.sprint.SprintDeletingEvent;
 import dev.tsumiki.sprint.SprintRef;
 import dev.tsumiki.sprint.SprintService;
 import dev.tsumiki.sprint.SprintState;
@@ -19,9 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -41,7 +43,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class TicketService {
 
-    private static final Pattern KEY = Pattern.compile("([A-Z][A-Z0-9]{1,9})-([1-9][0-9]{0,8})");
     private static final double GAP = 1000;
     /** Below this gap the midpoint loses precision, so the context is renumbered first. */
     private static final double MIN_GAP = 1e-6;
@@ -53,6 +54,7 @@ public class TicketService {
 
     private final TicketRepository tickets;
     private final CommentRepository comments;
+    private final TicketLookup lookup;
     private final ProjectService projectService;
     private final SprintService sprintService;
     private final UserService userService;
@@ -88,15 +90,15 @@ public class TicketService {
 
     @Transactional(readOnly = true)
     public TicketDetail get(Actor actor, String ticketKey) {
-        ProjectRef project = projectOf(actor, ticketKey);
-        return toDetail(project, ticket(project, ticketKey));
+        ProjectRef project = lookup.projectOf(actor, ticketKey);
+        return toDetail(project, lookup.ticket(project, ticketKey));
     }
 
     /** Partial update; changing the sprint appends the ticket to the end of the target context. */
     @Transactional
     public TicketDetail update(Actor actor, String ticketKey, UpdateTicketCommand command) {
-        ProjectRef project = projectOf(actor, ticketKey);
-        TicketEntity ticket = ticket(project, ticketKey);
+        ProjectRef project = lookup.projectOf(actor, ticketKey);
+        TicketEntity ticket = lookup.ticket(project, ticketKey);
         if (command.version() != null && command.version() != ticket.getVersion()) {
             throw new ConflictException("Ticket " + ticketKey + " was changed in the meantime (version "
                     + ticket.getVersion() + ")");
@@ -145,8 +147,8 @@ public class TicketService {
      */
     @Transactional
     public TicketDetail move(Actor actor, String ticketKey, MoveTicketCommand command) {
-        ProjectRef project = projectOf(actor, ticketKey);
-        TicketEntity ticket = ticket(project, ticketKey);
+        ProjectRef project = lookup.projectOf(actor, ticketKey);
+        TicketEntity ticket = lookup.ticket(project, ticketKey);
         Long sprintId = command.sprintId().orElse(null);
         if (sprintId != null && !sprintId.equals(ticket.getSprintId())) {
             requireSprint(project, ticket.getType(), sprintId);
@@ -168,8 +170,8 @@ public class TicketService {
     /** Deletes the ticket; the database cascades to its comments and clears it as epic of other tickets. */
     @Transactional
     public void delete(Actor actor, String ticketKey) {
-        ProjectRef project = projectOf(actor, ticketKey);
-        tickets.delete(ticket(project, ticketKey));
+        ProjectRef project = lookup.projectOf(actor, ticketKey);
+        tickets.delete(lookup.ticket(project, ticketKey));
     }
 
     @Transactional(readOnly = true)
@@ -211,34 +213,35 @@ public class TicketService {
                 .map(ticket -> toDetail(projectService.ref(ticket.getProjectId()), ticket));
     }
 
+    /** All epics of the project with progress, in order. Their description is left empty to keep the list small. */
+    @Transactional(readOnly = true)
+    public List<TicketDetail> epics(Actor actor, String projectKey) {
+        ProjectRef project = projectService.requireMember(actor, projectKey);
+        return toDetails(project, tickets.findByProjectIdAndTypeOrderBySortOrderAscIdAsc(project.id(), TicketType.EPIC),
+                false);
+    }
+
+    /** Moves the open (not DONE) tickets of a completing sprint to the end of the target context. */
+    @EventListener
+    public void onSprintCompleting(SprintCompletingEvent event) {
+        moveAll(event.actorId(), event.projectId(),
+                tickets.findBySprintIdAndStatusNotOrderBySortOrderAscIdAsc(event.sprintId(), TicketStatus.DONE),
+                event.targetSprintId());
+    }
+
+    /** Moves the tickets of a sprint being deleted to the end of the backlog. */
+    @EventListener
+    public void onSprintDeleting(SprintDeletingEvent event) {
+        moveAll(event.actorId(), event.projectId(), tickets.findBySprintIdOrderBySortOrderAscIdAsc(event.sprintId()),
+                null);
+    }
+
     /** Vetoes removing a project member who still has assigned tickets in the project. */
     @EventListener
     public void onMemberRemoving(MemberRemovingEvent event) {
         if (tickets.existsByProjectIdAndAssigneeId(event.projectId(), event.userId())) {
             throw new ConflictException("The user still has assigned tickets in this project");
         }
-    }
-
-    private ProjectRef projectOf(Actor actor, String ticketKey) {
-        Matcher matcher = KEY.matcher(ticketKey);
-        if (!matcher.matches()) {
-            throw new NotFoundException("Ticket " + ticketKey + " not found");
-        }
-        return projectService.requireMember(actor, matcher.group(1));
-    }
-
-    private TicketEntity ticket(ProjectRef project, String ticketKey) {
-        return findInProject(project, ticketKey)
-                .orElseThrow(() -> new NotFoundException("Ticket " + ticketKey + " not found"));
-    }
-
-    /** The ticket with this key if it belongs to the project. */
-    private Optional<TicketEntity> findInProject(ProjectRef project, String ticketKey) {
-        Matcher matcher = KEY.matcher(ticketKey);
-        if (!matcher.matches() || !matcher.group(1).equals(project.key())) {
-            return Optional.empty();
-        }
-        return tickets.findByProjectIdAndNumber(project.id(), Integer.parseInt(matcher.group(2)));
     }
 
     private void requireAssignable(ProjectRef project, long userId) {
@@ -251,7 +254,7 @@ public class TicketService {
         if (type == TicketType.EPIC) {
             throw new ValidationException("epicKey", "an epic cannot belong to an epic");
         }
-        return findInProject(project, epicKey)
+        return lookup.findInProject(project, epicKey)
                 .filter(epic -> epic.getType() == TicketType.EPIC)
                 .orElseThrow(() -> new ValidationException("epicKey", "must be an epic of the same project"))
                 .getId();
@@ -283,7 +286,7 @@ public class TicketService {
                     .map(first -> first.getSortOrder() - GAP)
                     .orElse(GAP);
         }
-        TicketEntity after = findInProject(project, afterKey)
+        TicketEntity after = lookup.findInProject(project, afterKey)
                 .filter(t -> t.getId() != ticketId && Objects.equals(t.getSprintId(), sprintId))
                 .orElseThrow(() -> new ValidationException("afterKey", "must be another ticket in the target context"));
         Optional<TicketEntity> next = tickets.findFirstByProjectIdAndSprintIdAndIdNotAndSortOrderGreaterThanOrderBySortOrderAsc(
@@ -317,7 +320,7 @@ public class TicketService {
         if (epic.equals(NONE)) {
             return TicketSpecifications.withoutEpic();
         }
-        return findInProject(project, epic)
+        return lookup.findInProject(project, epic)
                 .map(e -> TicketSpecifications.inEpic(e.getId()))
                 .orElseGet(TicketSpecifications::nothing);
     }
@@ -353,29 +356,46 @@ public class TicketService {
         };
     }
 
+    /** Appends the tickets, keeping their order, to the end of a context and logs the move. */
+    private void moveAll(long actorId, long projectId, List<TicketEntity> moving, Long sprintId) {
+        double sortOrder = appendOrder(projectId, sprintId);
+        String comment = sprintComment(sprintId);
+        for (TicketEntity ticket : moving) {
+            ticket.setSprintId(sprintId);
+            ticket.setSortOrder(sortOrder);
+            ticket.setUpdatedAt(clock.instant());
+            addSystemComment(actorId, ticket, comment);
+            sortOrder += GAP;
+        }
+    }
+
     private void logChanges(Actor actor, ProjectRef project, Snapshot before, TicketEntity ticket) {
         if (before.status() != ticket.getStatus()) {
-            addSystemComment(actor, ticket, "Status: " + before.status() + " → " + ticket.getStatus());
+            addSystemComment(actor.userId(), ticket, "Status: " + before.status() + " → " + ticket.getStatus());
         }
         if (!Objects.equals(before.assigneeId(), ticket.getAssigneeId())) {
             Map<Long, UserRef> users = userService.findRefs(
                     Stream.of(before.assigneeId(), ticket.getAssigneeId()).filter(Objects::nonNull).toList());
-            addSystemComment(actor, ticket, "Assignee: " + login(users, before.assigneeId())
+            addSystemComment(actor.userId(), ticket, "Assignee: " + login(users, before.assigneeId())
                     + " → " + login(users, ticket.getAssigneeId()));
         }
         if (!Objects.equals(before.epicId(), ticket.getEpicId())) {
-            addSystemComment(actor, ticket, "Epic: " + epicKey(project, before.epicId())
+            addSystemComment(actor.userId(), ticket, "Epic: " + epicKey(project, before.epicId())
                     + " → " + epicKey(project, ticket.getEpicId()));
         }
         if (!Objects.equals(before.sprintId(), ticket.getSprintId())) {
-            addSystemComment(actor, ticket, ticket.getSprintId() == null
-                    ? "Moved to backlog"
-                    : "Moved to sprint \"" + sprintService.findRef(ticket.getSprintId()).orElseThrow().name() + "\"");
+            addSystemComment(actor.userId(), ticket, sprintComment(ticket.getSprintId()));
         }
     }
 
-    private void addSystemComment(Actor actor, TicketEntity ticket, String body) {
-        comments.save(new CommentEntity(ticket.getId(), actor.userId(), CommentKind.SYSTEM, body, clock.instant()));
+    private String sprintComment(Long sprintId) {
+        return sprintId == null
+                ? "Moved to backlog"
+                : "Moved to sprint \"" + sprintService.findRef(sprintId).orElseThrow().name() + "\"";
+    }
+
+    private void addSystemComment(long actorId, TicketEntity ticket, String body) {
+        comments.save(new CommentEntity(ticket.getId(), actorId, CommentKind.SYSTEM, body, clock.instant()));
     }
 
     private static String login(Map<Long, UserRef> users, Long userId) {
@@ -383,11 +403,7 @@ public class TicketService {
     }
 
     private String epicKey(ProjectRef project, Long epicId) {
-        return epicId == null ? NONE : key(project, tickets.findById(epicId).orElseThrow());
-    }
-
-    private static String key(ProjectRef project, TicketEntity ticket) {
-        return project.key() + "-" + ticket.getNumber();
+        return epicId == null ? NONE : TicketLookup.key(project, tickets.findById(epicId).orElseThrow());
     }
 
     /** Summaries of tickets of one project, with assignees and epics loaded in one query each. */
@@ -397,9 +413,10 @@ public class TicketService {
         Map<Long, EpicRef> epics = tickets.findAllById(
                         page.stream().map(TicketEntity::getEpicId).filter(Objects::nonNull).collect(Collectors.toSet()))
                 .stream()
-                .collect(Collectors.toMap(TicketEntity::getId, epic -> new EpicRef(key(project, epic), epic.getTitle())));
+                .collect(Collectors.toMap(TicketEntity::getId,
+                        epic -> new EpicRef(TicketLookup.key(project, epic), epic.getTitle())));
         return page.stream()
-                .map(ticket -> new TicketSummary(key(project, ticket), ticket.getType(), ticket.getTitle(),
+                .map(ticket -> new TicketSummary(TicketLookup.key(project, ticket), ticket.getType(), ticket.getTitle(),
                         ticket.getStatus(), ticket.getPriority(), users.get(ticket.getAssigneeId()),
                         epics.get(ticket.getEpicId()), ticket.getSprintId(), ticket.getSortOrder(), ticket.getVersion(),
                         ticket.getUpdatedAt()))
@@ -409,14 +426,52 @@ public class TicketService {
     private TicketDetail toDetail(ProjectRef project, TicketEntity ticket) {
         // flush so that the version and the counts reflect the changes of this transaction
         tickets.flush();
-        TicketSummary summary = toSummaries(project, List.of(ticket)).getFirst();
-        UserRef reporter = userService.findRefs(List.of(ticket.getReporterId())).get(ticket.getReporterId());
-        Progress progress = ticket.getType() != TicketType.EPIC ? null : new Progress(
-                tickets.countByEpicIdAndStatus(ticket.getId(), TicketStatus.DONE), tickets.countByEpicId(ticket.getId()));
-        return new TicketDetail(summary.key(), summary.type(), summary.title(), summary.status(), summary.priority(),
-                summary.assignee(), summary.epic(), summary.sprintId(), summary.sortOrder(), summary.version(),
-                summary.updatedAt(), ticket.getDescription(), reporter, ticket.getCreatedAt(),
-                comments.countByTicketId(ticket.getId()), progress);
+        return toDetails(project, List.of(ticket), true).getFirst();
+    }
+
+    /**
+     * Details of tickets of one project, with a fixed number of queries however many tickets there
+     * are. Without description, the description is empty.
+     */
+    private List<TicketDetail> toDetails(ProjectRef project, List<TicketEntity> list, boolean withDescription) {
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        List<TicketSummary> summaries = toSummaries(project, list);
+        Map<Long, UserRef> reporters = userService.findRefs(
+                list.stream().map(TicketEntity::getReporterId).collect(Collectors.toSet()));
+        Map<Long, Long> commentCounts = comments.countByTicketIds(list.stream().map(TicketEntity::getId).toList())
+                .stream()
+                .collect(Collectors.toMap(CommentRepository.CommentCount::ticketId,
+                        CommentRepository.CommentCount::count));
+        List<Long> epicIds = list.stream()
+                .filter(ticket -> ticket.getType() == TicketType.EPIC)
+                .map(TicketEntity::getId)
+                .toList();
+        Map<Long, TicketRepository.EpicProgress> progress = epicIds.isEmpty() ? Map.of()
+                : tickets.progressByEpicIds(epicIds).stream()
+                        .collect(Collectors.toMap(TicketRepository.EpicProgress::epicId, Function.identity()));
+        return IntStream.range(0, list.size())
+                .mapToObj(i -> {
+                    TicketEntity ticket = list.get(i);
+                    TicketSummary summary = summaries.get(i);
+                    return new TicketDetail(summary.key(), summary.type(), summary.title(), summary.status(),
+                            summary.priority(), summary.assignee(), summary.epic(), summary.sprintId(),
+                            summary.sortOrder(), summary.version(), summary.updatedAt(),
+                            withDescription ? ticket.getDescription() : "", reporters.get(ticket.getReporterId()),
+                            ticket.getCreatedAt(), commentCounts.getOrDefault(ticket.getId(), 0L),
+                            progress(ticket, progress));
+                })
+                .toList();
+    }
+
+    /** Progress of an epic (zero without tickets), null for other tickets. */
+    private static Progress progress(TicketEntity ticket, Map<Long, TicketRepository.EpicProgress> progress) {
+        if (ticket.getType() != TicketType.EPIC) {
+            return null;
+        }
+        TicketRepository.EpicProgress counts = progress.get(ticket.getId());
+        return counts == null ? new Progress(0, 0) : new Progress(counts.done(), counts.total());
     }
 
     /** The values whose changes are logged as system comments. */
