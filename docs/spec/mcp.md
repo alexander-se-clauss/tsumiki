@@ -13,6 +13,10 @@ claude mcp add --transport http tsumiki http://localhost:8080/mcp \
   --header "Authorization: Bearer tsk_..."
 ```
 
+## Instructions
+
+The `initialize` result carries the agent workflow as server `instructions` (from `backend/src/main/resources/mcp/instructions.md`): read the project description first, then the `next_ticket` loop through `ANALYSIS`, `IN_PROGRESS` and `REVIEW` with the reviewer fallback, questions, follow-up tickets. Clients such as Claude Code add it to the model's context. The text is the same for every user and project; project specifics belong in the project description.
+
 ## Tools
 
 Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are always addressed by key (`APP-42`), users by login. Results are JSON text matching the REST views (`ProjectView`, `TicketSummary`, `TicketDetail`, `CommentView`, `SprintView`); descriptions and comments stay Markdown. `TicketWithComments` is `{"ticket": TicketDetail, "comments": CommentView[]}` with the comments oldest first. Errors are returned as tool errors with the problem `detail` of the REST API as message (for example "Project APP not found", "title must not be blank"); an unknown login gives "User x not found". Descriptions and comments have the same 200,000 character limit as in the REST API.
