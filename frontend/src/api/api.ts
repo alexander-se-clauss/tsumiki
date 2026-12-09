@@ -48,13 +48,33 @@ generatedApi.enhanceEndpoints({
 export * from './generated'
 
 /** The problem details of a failed request, if the server sent some. */
-export function problemOf(
-  error: FetchBaseQueryError | SerializedError | undefined,
-): ProblemDetail | undefined {
+export function problemOf(error: RequestError | undefined): ProblemDetail | undefined {
   if (error && 'status' in error && typeof error.data === 'object' && error.data !== null) {
     return error.data as ProblemDetail
   }
   return undefined
+}
+
+type RequestError = FetchBaseQueryError | SerializedError
+
+/** A title and an optional detail for a failed request, for display: the problem details if
+ * the server sent some, otherwise a message for network loss or an unexpected response. */
+export function describeError(error: RequestError): { title: string; detail?: string } {
+  const problem = problemOf(error)
+  if (problem) {
+    return { title: problem.title ?? 'Something went wrong', detail: problem.detail ?? undefined }
+  }
+  if (!('status' in error)) {
+    return { title: 'Something went wrong', detail: error.message }
+  }
+  if (error.status === 'FETCH_ERROR') {
+    return { title: 'Server not reachable', detail: 'Check your connection and try again.' }
+  }
+  const status = 'originalStatus' in error ? error.originalStatus : error.status
+  return {
+    title: 'Something went wrong',
+    detail: `Unexpected response from the server (${status}).`,
+  }
 }
 
 /** Query options for lists: refresh every 15 s so agent changes show up, but only while the tab

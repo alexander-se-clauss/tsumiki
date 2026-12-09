@@ -11,7 +11,7 @@ type Move = {
 }
 
 /** Moves a ticket between or within sections: the cached sections change at once and are rolled
- * back if the server refuses the move. Resolves to whether the move succeeded. */
+ * back if the server refuses the move. Resolves to the error if the move failed. */
 export function useMoveTicket(projectKey: string) {
   const dispatch = useAppDispatch()
   const [moveTicket] = useMoveTicketMutation()
@@ -21,7 +21,7 @@ export function useMoveTicket(projectKey: string) {
     return dispatch(generatedApi.util.updateQueryData('listTickets', query, recipe))
   }
 
-  async function move({ ticketKey, fromSprintId, toSprintId, afterKey }: Move): Promise<boolean> {
+  async function move({ ticketKey, fromSprintId, toSprintId, afterKey }: Move) {
     let ticket: PageViewTicketSummary['items'][number] | undefined
     const patches = [
       updateSection(fromSprintId, (page) => {
@@ -41,7 +41,7 @@ export function useMoveTicket(projectKey: string) {
     if (result.error) {
       patches.reverse().forEach((patch) => patch.undo())
     }
-    return !result.error
+    return result.error
   }
 
   return move

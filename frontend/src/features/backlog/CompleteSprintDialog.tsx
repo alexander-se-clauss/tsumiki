@@ -9,7 +9,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useCompleteSprintMutation, type SprintView } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 
@@ -30,7 +30,8 @@ export function CompleteSprintDialog({ sprint, openCount, plannedSprints, onClos
   )
   const [completeSprint, { isLoading, error }] = useCompleteSprintMutation()
 
-  async function complete() {
+  async function complete(event: FormEvent) {
+    event.preventDefault()
     const result = await completeSprint({
       id: sprint.id,
       completeSprintCommand: { moveOpenTo: openCount > 0 ? target : BACKLOG },
@@ -42,41 +43,43 @@ export function CompleteSprintDialog({ sprint, openCount, plannedSprints, onClos
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Complete {sprint.name}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>
-          <ErrorAlert error={error} />
-          {openCount === 0 ? (
-            <Typography>All tickets of this sprint are done.</Typography>
-          ) : (
-            <>
-              <Typography>
-                {openCount === 1 ? '1 ticket is' : `${openCount} tickets are`} not done. Done
-                tickets stay in the closed sprint.
-              </Typography>
-              <TextField
-                select
-                label="Move open tickets to"
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
-              >
-                <MenuItem value={BACKLOG}>Backlog</MenuItem>
-                {plannedSprints.map((s) => (
-                  <MenuItem key={s.id} value={String(s.id)}>
-                    {s.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </>
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={complete} loading={isLoading}>
-          Complete sprint
-        </Button>
-      </DialogActions>
+      <form onSubmit={complete}>
+        <DialogTitle>Complete {sprint.name}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2}>
+            <ErrorAlert error={error} />
+            {openCount === 0 ? (
+              <Typography>All tickets of this sprint are done.</Typography>
+            ) : (
+              <>
+                <Typography>
+                  {openCount === 1 ? '1 ticket is' : `${openCount} tickets are`} not done. Done
+                  tickets stay in the closed sprint.
+                </Typography>
+                <TextField
+                  select
+                  label="Move open tickets to"
+                  value={target}
+                  onChange={(e) => setTarget(e.target.value)}
+                >
+                  <MenuItem value={BACKLOG}>Backlog</MenuItem>
+                  {plannedSprints.map((s) => (
+                    <MenuItem key={s.id} value={String(s.id)}>
+                      {s.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="contained" loading={isLoading} autoFocus>
+            Complete sprint
+          </Button>
+        </DialogActions>
+      </form>
     </Dialog>
   )
 }

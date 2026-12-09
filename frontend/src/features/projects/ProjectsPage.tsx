@@ -5,9 +5,11 @@ import { listPolling, useListProjectsQuery } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PageHeader } from '../../components/PageHeader'
+import { useDocumentTitle } from '../../components/useDocumentTitle'
 import { CreateProjectDialog } from './CreateProjectDialog'
 
 export function ProjectsPage() {
+  useDocumentTitle('Projects')
   const { data: projects, error, isLoading } = useListProjectsQuery(undefined, listPolling)
   const [creating, setCreating] = useState(false)
 

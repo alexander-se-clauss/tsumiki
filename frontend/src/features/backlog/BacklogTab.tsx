@@ -1,10 +1,13 @@
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd'
-import { Alert, Button, FormControlLabel, Snackbar, Stack, Switch, Typography } from '@mui/material'
+import { Button, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
+import type { SerializedError } from '@reduxjs/toolkit'
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { generatedApi, listPolling, useListSprintsQuery, useMeQuery } from '../../api/api'
 import { useAppStore } from '../../app/hooks'
 import { ErrorAlert } from '../../components/ErrorAlert'
+import { ErrorSnackbar } from '../../components/ErrorSnackbar'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { AssigneeFilter, EpicFilter, SearchFilter } from '../tickets/TicketFilters'
 import { useSetFilter } from '../tickets/useSetFilter'
@@ -28,7 +31,7 @@ export function BacklogTab({ projectKey }: { projectKey: string }) {
   const { data: sprints, error } = useListSprintsQuery({ key: projectKey }, listPolling)
   const move = useMoveTicket(projectKey)
   const [dragging, setDragging] = useState(false)
-  const [moveFailed, setMoveFailed] = useState(false)
+  const [moveError, setMoveError] = useState<FetchBaseQueryError | SerializedError>()
   const [creating, setCreating] = useState(false)
 
   const assignee = params.get('assignee') ?? ''
@@ -54,13 +57,14 @@ export function BacklogTab({ projectKey }: { projectKey: string }) {
       store.getState(),
     ).data
     const visibleTarget = target ? visibleTickets(target.items, filters) : []
-    const moved = await move({
-      ticketKey: draggableId,
-      fromSprintId: sprintIdOf(source.droppableId),
-      toSprintId,
-      afterKey: afterKeyFor(visibleTarget, draggableId, destination.index),
-    })
-    setMoveFailed(!moved)
+    setMoveError(
+      await move({
+        ticketKey: draggableId,
+        fromSprintId: sprintIdOf(source.droppableId),
+        toSprintId,
+        afterKey: afterKeyFor(visibleTarget, draggableId, destination.index),
+      }),
+    )
   }
 
   return (
@@ -114,11 +118,11 @@ export function BacklogTab({ projectKey }: { projectKey: string }) {
           onClose={() => setCreating(false)}
         />
       )}
-      <Snackbar open={moveFailed} autoHideDuration={6000} onClose={() => setMoveFailed(false)}>
-        <Alert severity="error" onClose={() => setMoveFailed(false)}>
-          The ticket could not be moved.
-        </Alert>
-      </Snackbar>
+      <ErrorSnackbar
+        message="The ticket could not be moved."
+        error={moveError}
+        onClose={() => setMoveError(undefined)}
+      />
     </>
   )
 }

@@ -18,11 +18,13 @@ import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { NotFoundPage } from '../../components/NotFoundPage'
 import { PageHeader } from '../../components/PageHeader'
+import { useDocumentTitle } from '../../components/useDocumentTitle'
 import { TokensDialog } from './TokensDialog'
 import { CreateUserDialog, EditUserDialog } from './UserDialogs'
 
 /** User administration; for anyone but admins the page does not exist. */
 export function UsersPage() {
+  useDocumentTitle('Users')
   const { data: me } = useMeQuery()
   return me?.admin ? <Users /> : <NotFoundPage />
 }

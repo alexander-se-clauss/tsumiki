@@ -1,5 +1,7 @@
 package dev.tsumiki.sprint;
 
+import static dev.tsumiki.common.Limits.MARKDOWN_MAX;
+
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -12,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record UpdateSprintCommand(
         @Size(max = 100) @Pattern(regexp = ".*\\S.*", message = "must not be blank") String name,
-        String goal,
+        @Size(max = MARKDOWN_MAX) String goal,
         @Nullable Optional<LocalDate> startDate,
         @Nullable Optional<LocalDate> endDate) {
 }

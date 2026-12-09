@@ -5,6 +5,7 @@ import { useGetProjectQuery } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PageHeader } from '../../components/PageHeader'
+import { useDocumentTitle } from '../../components/useDocumentTitle'
 import { BacklogTab } from '../backlog/BacklogTab'
 import { BoardTab } from '../board/BoardTab'
 import { EpicsTab } from '../epics/EpicsTab'
@@ -26,6 +27,8 @@ export function ProjectPage() {
   const tab = params['*']?.split('/')[0]
   const { data: project, error } = useGetProjectQuery({ key })
   const [creating, setCreating] = useState(false)
+  const tabLabel = TABS.find((t) => t.path === tab)?.label
+  useDocumentTitle(tabLabel ? `${tabLabel} · ${key}` : key)
 
   if (error) {
     return <ErrorAlert error={error} />

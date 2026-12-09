@@ -1,15 +1,7 @@
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd'
-import {
-  Alert,
-  Box,
-  Button,
-  FormControlLabel,
-  Link,
-  Snackbar,
-  Stack,
-  Switch,
-  Typography,
-} from '@mui/material'
+import { Box, Button, FormControlLabel, Link, Stack, Switch, Typography } from '@mui/material'
+import type { SerializedError } from '@reduxjs/toolkit'
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import { useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router'
 import {
@@ -20,6 +12,7 @@ import {
   type SprintView,
 } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
+import { ErrorSnackbar } from '../../components/ErrorSnackbar'
 import { sprintDates } from '../../components/format'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { STATUSES } from '../../components/ticketMeta'
@@ -75,7 +68,7 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
   const { data: me } = useMeQuery()
   const [dragging, setDragging] = useState(false)
   const [completing, setCompleting] = useState(false)
-  const [moveFailed, setMoveFailed] = useState(false)
+  const [moveError, setMoveError] = useState<FetchBaseQueryError | SerializedError>()
   const move = useBoardMove(projectKey)
   // Polling pauses during a drag, so a refresh cannot move cards under the pointer.
   const { data, error } = useListTicketsQuery(boardQuery(projectKey), {
@@ -97,7 +90,7 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
     setDragging(false)
     const request = boardMove(lanes, result, sprint.id)
     if (request) {
-      setMoveFailed(!(await move(request)))
+      setMoveError(await move(request))
     }
   }
 
@@ -139,6 +132,15 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
         <LoadingSkeleton rows={5} />
       ) : (
         <>
+          {data.items.length === 0 && (
+            <Typography color="text.secondary" sx={{ mb: 1 }}>
+              This sprint has no tickets yet. Plan tickets into it in the{' '}
+              <Link component={RouterLink} to={`/p/${projectKey}/backlog`}>
+                backlog
+              </Link>
+              .
+            </Typography>
+          )}
           {data.total > data.items.length && (
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               Showing the first {data.items.length} of {data.total} tickets.
@@ -161,11 +163,11 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
           onClose={() => setCompleting(false)}
         />
       )}
-      <Snackbar open={moveFailed} autoHideDuration={6000} onClose={() => setMoveFailed(false)}>
-        <Alert severity="error" onClose={() => setMoveFailed(false)}>
-          The ticket could not be moved.
-        </Alert>
-      </Snackbar>
+      <ErrorSnackbar
+        message="The ticket could not be moved."
+        error={moveError}
+        onClose={() => setMoveError(undefined)}
+      />
     </>
   )
 }

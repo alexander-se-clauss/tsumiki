@@ -23,7 +23,7 @@ Agents (REST / MCP) ──┘     web | mcp
 | Frontend | React, TypeScript (strict, 6.0 until typescript-eslint supports 7), Vite, MUI + MUI icons, Redux Toolkit with RTK Query, React Router |
 | Frontend extras | `@hello-pangea/dnd` (drag and drop), `@mdxeditor/editor` (Markdown editing), `react-markdown` + `remark-gfm` (Markdown rendering) |
 | Frontend API | `@rtk-query/codegen-openapi` (dev): RTK Query endpoints and types generated from `docs/spec/openapi.json` |
-| Frontend tests | Vitest, Testing Library, MSW (network mocks at the fetch level) |
+| Frontend tests | Vitest, Testing Library, MSW (network mocks at the fetch level); Playwright for the end-to-end smoke test against a running instance |
 | Build | Maven (wrapper in `backend/`), `frontend-maven-plugin` builds the SPA and packs it into the jar |
 | Run | `Dockerfile` (multi-stage) and `compose.yaml` (app + db) |
 
@@ -54,6 +54,7 @@ ticket/    TicketService, CommentService, views, commands; entities + repositori
 sprint/    SprintService; entity + repository (package-private)
 web/       REST controllers, request DTOs, exception handler, SPA forwarding
 mcp/       MCP tools in plain Java; mcp/adapter/ wires them into the MCP SDK (optional, switch: tsumiki.mcp.enabled)
+seed/      demo data for local development, only with the `dev` profile (public services only)
 ```
 
 ### Layering and boundaries
@@ -79,7 +80,7 @@ mcp/       MCP tools in plain Java; mcp/adapter/ wires them into the MCP SDK (op
 
 ### Authentication
 
-- **Humans**: `POST /api/auth/login` creates a server session (cookie `JSESSIONID`, HttpOnly, SameSite=Lax) with a new session id. CSRF protection with the cookie/header pattern (`XSRF-TOKEN` / `X-XSRF-TOKEN`) as in Spring Security's SPA recipe; it also covers the login, and the cookie is set on every response. The session stores only the user id: every request reloads the user, so deactivation and admin changes take effect immediately.
+- **Humans**: `POST /api/auth/login` creates a server session (cookie `JSESSIONID`, HttpOnly, SameSite=Lax, `Secure` behind HTTPS via `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`) with a new session id. CSRF protection with the cookie/header pattern (`XSRF-TOKEN` / `X-XSRF-TOKEN`) as in Spring Security's SPA recipe; it also covers the login, and the cookie is set on every response. The session stores only the user id: every request reloads the user, so deactivation and admin changes take effect immediately.
 - **Agents**: `Authorization: Bearer tsk_...`. Tokens are random, shown once, stored as SHA-256 hash, revocable. Bearer requests are stateless and exempt from CSRF.
 - Both paths yield the same `Actor`. `/api/**` and `/mcp/**` require authentication; unauthenticated requests get a JSON 401, never a redirect. `/mcp/**` accepts bearer tokens only (sessions are ignored there), so it is exempt from CSRF.
 - Passwords: BCrypt, minimum length 8.
@@ -119,10 +120,13 @@ frontend/src/
 ## Build and deployment
 
 - `./backend/mvnw -f backend package` builds the frontend (`frontend-maven-plugin`, working directory `../frontend`), copies `dist` into the jar's static resources and produces one executable jar.
-- `Dockerfile`: stage 1 builds with Maven (incl. Node), stage 2 runs on a slim JRE image.
-- `compose.yaml`: `db` (postgres) and `app`. For local development only `db` is started.
-- Configuration through environment variables (Spring's relaxed binding): `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `TSUMIKI_ADMIN_LOGIN`, `TSUMIKI_ADMIN_PASSWORD`, `TSUMIKI_MCP_ENABLED`.
+- `Dockerfile`: stage 1 builds with Maven (incl. Node), stage 2 runs on a slim JRE image (Alpine) as a non-root user, with a `HEALTHCHECK` on `/actuator/health`.
+- `compose.yaml`: `db` (postgres, named volume `db-data`, published on localhost only) and `app`. For local development only `db` is started.
+- Configuration through environment variables (Spring's relaxed binding): `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `TSUMIKI_ADMIN_LOGIN`, `TSUMIKI_ADMIN_PASSWORD`, `TSUMIKI_MCP_ENABLED`, `SERVER_SERVLET_SESSION_COOKIE_SECURE` (also sets `Secure` on the XSRF cookie), `SPRING_PROFILES_ACTIVE`. The README lists them.
 - Health: `/actuator/health` (only health exposed).
+- Security headers (Spring Security): a Content-Security-Policy for the bundled SPA (scripts from the own origin only; inline styles for emotion; `https:` images for Markdown), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`.
+- Graceful shutdown is Spring Boot's default (30 s per phase); the container gets 40 s before it is killed.
+- Profile `dev`: seeds a demo project once (`DevSeedData`). It is never active unless set explicitly.
 
 ## Decisions
 

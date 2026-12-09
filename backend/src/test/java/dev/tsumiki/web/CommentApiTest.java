@@ -31,6 +31,9 @@ class CommentApiTest extends ApiTestSupport {
         mvc.perform(browser.send(post("/api/tickets/APP-1/comments")).content("{\"body\":\"  \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.body").exists());
+        mvc.perform(browser.send(post("/api/tickets/APP-1/comments")).content("{\"body\":\"%s\"}".formatted("x".repeat(200_001))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.body").exists());
         mvc.perform(browser.send(patch("/api/comments/" + id)).content("{\"body\":\"Edited\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.body").value("Edited"));

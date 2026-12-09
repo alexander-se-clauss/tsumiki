@@ -16,7 +16,7 @@ Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents 
 - [x] [10 Backlog and sprints UI](10-backlog-sprints-ui.md)
 - [x] [11 Board](11-board.md)
 - [x] [12 Epics, project settings and admin UI](12-epics-settings-admin.md)
-- [ ] [13 Polish and release](13-polish-release.md)
+- [x] [13 Polish and release](13-polish-release.md)
 
 ## Step file format
 

@@ -2872,7 +2872,8 @@
         "properties" : {
           "body" : {
             "type" : "string",
-            "minLength" : 1
+            "maxLength" : 200000,
+            "minLength" : 0
           }
         },
         "required" : [ "body" ]
@@ -2922,7 +2923,9 @@
         "type" : "object",
         "properties" : {
           "description" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200000,
+            "minLength" : 0
           },
           "key" : {
             "type" : "string",
@@ -2944,7 +2947,9 @@
             "format" : "date"
           },
           "goal" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200000,
+            "minLength" : 0
           },
           "name" : {
             "type" : "string",
@@ -2966,7 +2971,9 @@
             "format" : "int64"
           },
           "description" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200000,
+            "minLength" : 0
           },
           "epicKey" : {
             "type" : "string"
@@ -3362,7 +3369,9 @@
         "type" : "object",
         "properties" : {
           "description" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200000,
+            "minLength" : 0
           },
           "name" : {
             "type" : "string",
@@ -3380,7 +3389,9 @@
             "format" : "date"
           },
           "goal" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200000,
+            "minLength" : 0
           },
           "name" : {
             "type" : "string",
@@ -3402,7 +3413,9 @@
             "format" : "int64"
           },
           "description" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200000,
+            "minLength" : 0
           },
           "epicKey" : {
             "type" : [ "string", "null" ]

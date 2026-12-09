@@ -124,7 +124,9 @@ describe('ticket page', () => {
 
     const own = screen.getAllByRole('button', { name: 'Delete comment' })[1]
     await user.click(own)
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    // The confirm button has the focus: Enter confirms.
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' })).toHaveFocus()
+    await user.keyboard('{Enter}')
     await waitFor(() => expect(screen.queryByText('Looks great')).not.toBeInTheDocument())
   })
 })

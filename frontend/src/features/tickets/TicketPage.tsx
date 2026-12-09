@@ -28,6 +28,7 @@ import { MarkdownEditor } from '../../components/MarkdownEditor'
 import { MarkdownView } from '../../components/MarkdownView'
 import { projectKeyOf } from '../../components/ticketMeta'
 import { TypeIcon } from '../../components/TypeIcon'
+import { useDocumentTitle } from '../../components/useDocumentTitle'
 import { Comments } from './Comments'
 import { EpicTickets } from './EpicTickets'
 import { TicketSidebar } from './TicketSidebar'
@@ -41,8 +42,9 @@ export function TicketPage() {
   const { data: ticket, error, refetch } = useGetTicketQuery({ ticketKey }, listPolling)
   const update = useTicketUpdate(ticket)
   const [deleting, setDeleting] = useState(false)
-  const [deleteTicket, { isLoading: deletingBusy }] = useDeleteTicketMutation()
+  const [deleteTicket, deletion] = useDeleteTicketMutation()
   const navigate = useNavigate()
+  useDocumentTitle(ticket ? `${ticket.key} ${ticket.title}` : ticketKey)
 
   if (error) {
     return <ErrorAlert error={error} />
@@ -123,11 +125,17 @@ export function TicketPage() {
         open={deleting}
         title={`Delete ${ticket.key}?`}
         confirmLabel="Delete"
-        busy={deletingBusy}
+        busy={deletion.isLoading}
         onConfirm={confirmDelete}
-        onClose={() => setDeleting(false)}
+        onClose={() => {
+          deletion.reset()
+          setDeleting(false)
+        }}
       >
-        The ticket and its comments are deleted permanently.
+        <Stack spacing={2}>
+          <ErrorAlert error={deletion.error} />
+          <Typography>The ticket and its comments are deleted permanently.</Typography>
+        </Stack>
       </ConfirmDialog>
     </>
   )

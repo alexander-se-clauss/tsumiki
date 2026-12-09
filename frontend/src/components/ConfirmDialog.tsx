@@ -1,5 +1,5 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 
 type Props = {
   open: boolean
@@ -23,16 +23,24 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
 }: Props) {
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    onConfirm()
+  }
+
+  // The confirm button has the focus, so Enter confirms and Esc cancels.
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent>{children}</DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" color={color} onClick={onConfirm} loading={busy}>
-          {confirmLabel}
-        </Button>
-      </DialogActions>
+      <form onSubmit={submit}>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogContent>{children}</DialogContent>
+        <DialogActions>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="contained" color={color} loading={busy} autoFocus>
+            {confirmLabel}
+          </Button>
+        </DialogActions>
+      </form>
     </Dialog>
   )
 }

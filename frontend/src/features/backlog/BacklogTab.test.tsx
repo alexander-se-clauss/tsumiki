@@ -132,6 +132,7 @@ describe('backlog tab', () => {
 
     failMove()
     expect(await screen.findByText('The ticket could not be moved.')).toBeInTheDocument()
+    expect(screen.getByText('Bad move')).toBeInTheDocument()
     expect(order()).toEqual(['APP-1', 'APP-2'])
   })
 })

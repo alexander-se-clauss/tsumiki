@@ -18,4 +18,7 @@ USER tsumiki
 WORKDIR /app
 COPY --from=build /workspace/backend/target/tsumiki-*.jar app.jar
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD wget -qO /dev/null http://localhost:8080/actuator/health || exit 1
+# exec form: the JVM is PID 1 and receives SIGTERM for the graceful shutdown
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
