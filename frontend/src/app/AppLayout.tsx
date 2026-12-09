@@ -74,8 +74,10 @@ export function AppLayout() {
         )}
         <Box
           sx={{
-            flex: 1,
-            minHeight: 0,
+            // The board is capped at the window height; other pages grow with their content
+            // so that <main> scrolls (with a cap, flex items such as backlog sections shrink and clip).
+            flex: board ? '1 1 0' : '1 0 auto',
+            minHeight: board ? 0 : undefined,
             display: 'flex',
             flexDirection: 'column',
             width: '100%',
