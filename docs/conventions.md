@@ -6,6 +6,8 @@
 - Small focused commits with imperative messages ("Add ticket move endpoint").
 - No dead code, no commented-out code, no TODO without a short explanation.
 - Prefer boring and obvious over clever. When in doubt, do less.
+- **Don't reinvent the wheel.** Before writing infrastructure code, use what Spring Boot, Spring Security and the other libraries in `docs/architecture.md` already offer (configurers, filters, handlers, `@AuthenticationPrincipal`, `ProblemDetail`, ...). Write custom code only when the framework has nothing for it, and say why in a short comment.
+- **Review your own code before handing it in.** Read every changed file in full. Remove unused parameters, methods, classes, imports, constants and config entries (including properties that only repeat framework defaults). Keep visibility as narrow as possible.
 
 ## Backend
 
@@ -29,6 +31,7 @@
 - Controller tests (`MockMvc` or `WebTestClient`) cover status codes, validation errors, auth (session, bearer, CSRF) and JSON shape.
 - ArchUnit tests guard the module boundaries (see `docs/architecture.md`).
 - Test names describe behaviour: `movesTicketIntoSprintAndAppendsSystemComment`.
+- **Focused tests, no bloat.** Write the tests the step lists, roughly one test per behaviour, and nothing more. Do not test the same rule on several layers (for example a service test plus an API test). Do not test framework behaviour, and do not write one test per endpoint for a cross-cutting rule. Related assertions about one behaviour belong in a single test.
 
 ## Frontend
 
