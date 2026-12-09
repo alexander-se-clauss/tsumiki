@@ -33,23 +33,23 @@ class UserController {
     private final ApiTokenService tokenService;
 
     @GetMapping("/users")
-    List<UserView> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
+    List<UserView> listUsers(@RequestParam(defaultValue = "false") boolean includeInactive) {
         return userService.list(includeInactive);
     }
 
     @PostMapping("/users")
     @ResponseStatus(HttpStatus.CREATED)
-    UserView create(@AuthenticationPrincipal Actor actor, @Valid @RequestBody CreateUserCommand body) {
+    UserView createUser(@AuthenticationPrincipal Actor actor, @Valid @RequestBody CreateUserCommand body) {
         return userService.create(actor, body);
     }
 
     @PatchMapping("/users/{id}")
-    UserView update(@AuthenticationPrincipal Actor actor, @PathVariable long id, @Valid @RequestBody UpdateUserCommand body) {
+    UserView updateUser(@AuthenticationPrincipal Actor actor, @PathVariable long id, @Valid @RequestBody UpdateUserCommand body) {
         return userService.update(actor, id, body);
     }
 
     @GetMapping("/users/{id}/tokens")
-    List<TokenView> tokens(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
+    List<TokenView> listTokens(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
         return tokenService.list(actor, id);
     }
 

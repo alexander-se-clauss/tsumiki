@@ -30,35 +30,35 @@ class ProjectController {
     private final ProjectService projectService;
 
     @GetMapping
-    List<ProjectView> list(@AuthenticationPrincipal Actor actor) {
+    List<ProjectView> listProjects(@AuthenticationPrincipal Actor actor) {
         return projectService.list(actor);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    ProjectView create(@AuthenticationPrincipal Actor actor, @Valid @RequestBody CreateProjectCommand body) {
+    ProjectView createProject(@AuthenticationPrincipal Actor actor, @Valid @RequestBody CreateProjectCommand body) {
         return projectService.create(actor, body);
     }
 
     @GetMapping("/{key}")
-    ProjectView get(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
+    ProjectView getProject(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
         return projectService.get(actor, key);
     }
 
     @PatchMapping("/{key}")
-    ProjectView update(@AuthenticationPrincipal Actor actor, @PathVariable String key,
+    ProjectView updateProject(@AuthenticationPrincipal Actor actor, @PathVariable String key,
             @Valid @RequestBody UpdateProjectCommand body) {
         return projectService.update(actor, key, body);
     }
 
     @DeleteMapping("/{key}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
+    void deleteProject(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
         projectService.delete(actor, key);
     }
 
     @GetMapping("/{key}/members")
-    List<UserView> members(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
+    List<UserView> listMembers(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
         return projectService.members(actor, key);
     }
 

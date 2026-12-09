@@ -246,7 +246,7 @@
     },
     "/api/comments/{id}" : {
       "delete" : {
-        "operationId" : "delete_3",
+        "operationId" : "deleteComment",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -314,7 +314,7 @@
         "tags" : [ "comment-controller" ]
       },
       "patch" : {
-        "operationId" : "update_4",
+        "operationId" : "updateComment",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -401,7 +401,7 @@
     },
     "/api/projects" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "listProjects",
         "responses" : {
           "200" : {
             "content" : {
@@ -470,7 +470,7 @@
         "tags" : [ "project-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "createProject",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -548,7 +548,7 @@
     },
     "/api/projects/{key}" : {
       "delete" : {
-        "operationId" : "delete_2",
+        "operationId" : "deleteProject",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -615,7 +615,7 @@
         "tags" : [ "project-controller" ]
       },
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "getProject",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -689,7 +689,7 @@
         "tags" : [ "project-controller" ]
       },
       "patch" : {
-        "operationId" : "update_3",
+        "operationId" : "updateProject",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -775,7 +775,7 @@
     },
     "/api/projects/{key}/epics" : {
       "get" : {
-        "operationId" : "epics",
+        "operationId" : "listEpics",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -854,7 +854,7 @@
     },
     "/api/projects/{key}/members" : {
       "get" : {
-        "operationId" : "members",
+        "operationId" : "listMembers",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -1085,7 +1085,7 @@
     },
     "/api/projects/{key}/sprints" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "listSprints",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -1170,7 +1170,7 @@
         "tags" : [ "sprint-controller" ]
       },
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "createSprint",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -1256,7 +1256,7 @@
     },
     "/api/projects/{key}/tickets" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "listTickets",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -1403,7 +1403,7 @@
         "tags" : [ "ticket-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "createTicket",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -1489,7 +1489,7 @@
     },
     "/api/sprints/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "deleteSprint",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1557,7 +1557,7 @@
         "tags" : [ "sprint-controller" ]
       },
       "patch" : {
-        "operationId" : "update_2",
+        "operationId" : "updateSprint",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1644,7 +1644,7 @@
     },
     "/api/sprints/{id}/complete" : {
       "post" : {
-        "operationId" : "complete",
+        "operationId" : "completeSprint",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1731,7 +1731,7 @@
     },
     "/api/sprints/{id}/start" : {
       "post" : {
-        "operationId" : "start",
+        "operationId" : "startSprint",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1808,7 +1808,7 @@
     },
     "/api/tickets/next" : {
       "get" : {
-        "operationId" : "next",
+        "operationId" : "nextTicket",
         "parameters" : [ {
           "in" : "query",
           "name" : "project",
@@ -1898,7 +1898,7 @@
     },
     "/api/tickets/{ticketKey}" : {
       "delete" : {
-        "operationId" : "delete",
+        "operationId" : "deleteTicket",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketKey",
@@ -1965,7 +1965,7 @@
         "tags" : [ "ticket-controller" ]
       },
       "get" : {
-        "operationId" : "get",
+        "operationId" : "getTicket",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketKey",
@@ -2039,7 +2039,7 @@
         "tags" : [ "ticket-controller" ]
       },
       "patch" : {
-        "operationId" : "update_1",
+        "operationId" : "updateTicket",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketKey",
@@ -2125,7 +2125,7 @@
     },
     "/api/tickets/{ticketKey}/comments" : {
       "get" : {
-        "operationId" : "list_1",
+        "operationId" : "listComments",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketKey",
@@ -2202,7 +2202,7 @@
         "tags" : [ "comment-controller" ]
       },
       "post" : {
-        "operationId" : "add",
+        "operationId" : "addComment",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketKey",
@@ -2288,7 +2288,7 @@
     },
     "/api/tickets/{ticketKey}/move" : {
       "post" : {
-        "operationId" : "move",
+        "operationId" : "moveTicket",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketKey",
@@ -2444,7 +2444,7 @@
     },
     "/api/users" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "listUsers",
         "parameters" : [ {
           "in" : "query",
           "name" : "includeInactive",
@@ -2522,7 +2522,7 @@
         "tags" : [ "user-controller" ]
       },
       "post" : {
-        "operationId" : "create",
+        "operationId" : "createUser",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2600,7 +2600,7 @@
     },
     "/api/users/{id}" : {
       "patch" : {
-        "operationId" : "update",
+        "operationId" : "updateUser",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2687,7 +2687,7 @@
     },
     "/api/users/{id}/tokens" : {
       "get" : {
-        "operationId" : "tokens",
+        "operationId" : "listTokens",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

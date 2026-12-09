@@ -1,0 +1,62 @@
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
+import type { SerializedError } from '@reduxjs/toolkit'
+import { generatedApi, type ProblemDetail } from './generated'
+
+// Cache tags for the generated endpoints (enhanceEndpoints changes the api in place).
+// Features import hooks and types from this file only.
+generatedApi.enhanceEndpoints({
+  endpoints: {
+    me: { providesTags: ['Me'] },
+    listUsers: { providesTags: ['User'] },
+    createUser: { invalidatesTags: ['User'] },
+    updateUser: { invalidatesTags: ['User', 'Member', 'Me'] },
+    listTokens: { providesTags: ['User'] },
+    createToken: { invalidatesTags: ['User'] },
+    revokeToken: { invalidatesTags: ['User'] },
+    listProjects: { providesTags: ['Project'] },
+    getProject: { providesTags: ['Project'] },
+    createProject: { invalidatesTags: ['Project'] },
+    updateProject: { invalidatesTags: ['Project'] },
+    deleteProject: { invalidatesTags: ['Project'] },
+    listMembers: { providesTags: ['Member'] },
+    addMember: { invalidatesTags: ['Member'] },
+    removeMember: { invalidatesTags: ['Member'] },
+    listTickets: { providesTags: ['Ticket'] },
+    listEpics: { providesTags: ['Ticket'] },
+    getTicket: { providesTags: ['Ticket'] },
+    nextTicket: { providesTags: ['Ticket'] },
+    // Ticket changes append system comments.
+    createTicket: { invalidatesTags: ['Ticket'] },
+    updateTicket: { invalidatesTags: ['Ticket', 'Comment'] },
+    moveTicket: { invalidatesTags: ['Ticket', 'Comment'] },
+    deleteTicket: { invalidatesTags: ['Ticket'] },
+    // Comments change the comment count of a ticket.
+    listComments: { providesTags: ['Comment'] },
+    addComment: { invalidatesTags: ['Comment', 'Ticket'] },
+    updateComment: { invalidatesTags: ['Comment'] },
+    deleteComment: { invalidatesTags: ['Comment', 'Ticket'] },
+    // Sprint lifecycle moves tickets between sprint and backlog.
+    listSprints: { providesTags: ['Sprint'] },
+    createSprint: { invalidatesTags: ['Sprint'] },
+    updateSprint: { invalidatesTags: ['Sprint'] },
+    startSprint: { invalidatesTags: ['Sprint'] },
+    completeSprint: { invalidatesTags: ['Sprint', 'Ticket', 'Comment'] },
+    deleteSprint: { invalidatesTags: ['Sprint', 'Ticket', 'Comment'] },
+  },
+})
+
+export * from './generated'
+
+/** The problem details of a failed request, if the server sent some. */
+export function problemOf(
+  error: FetchBaseQueryError | SerializedError | undefined,
+): ProblemDetail | undefined {
+  if (error && 'status' in error && typeof error.data === 'object' && error.data !== null) {
+    return error.data as ProblemDetail
+  }
+  return undefined
+}
+
+/** Query options for lists: refresh every 15 s so agent changes show up, but only while the tab
+ * is visible (needs `setupListeners`, see `createStore`). */
+export const listPolling = { pollingInterval: 15_000, skipPollingIfUnfocused: true }

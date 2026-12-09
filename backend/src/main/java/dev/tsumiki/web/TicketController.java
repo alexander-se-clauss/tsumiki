@@ -38,50 +38,50 @@ class TicketController {
     private final TicketService ticketService;
 
     @GetMapping("/projects/{key}/tickets")
-    PageView<TicketSummary> list(@AuthenticationPrincipal Actor actor, @PathVariable String key,
+    PageView<TicketSummary> listTickets(@AuthenticationPrincipal Actor actor, @PathVariable String key,
             @ParameterObject TicketFilter filter) {
         return ticketService.list(actor, key, filter);
     }
 
     @PostMapping("/projects/{key}/tickets")
     @ResponseStatus(HttpStatus.CREATED)
-    TicketDetail create(@AuthenticationPrincipal Actor actor, @PathVariable String key,
+    TicketDetail createTicket(@AuthenticationPrincipal Actor actor, @PathVariable String key,
             @Valid @RequestBody CreateTicketCommand body) {
         return ticketService.create(actor, key, body);
     }
 
     @GetMapping("/projects/{key}/epics")
-    List<TicketDetail> epics(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
+    List<TicketDetail> listEpics(@AuthenticationPrincipal Actor actor, @PathVariable String key) {
         return ticketService.epics(actor, key);
     }
 
     @GetMapping("/tickets/{ticketKey}")
-    TicketDetail get(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey) {
+    TicketDetail getTicket(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey) {
         return ticketService.get(actor, ticketKey);
     }
 
     @PatchMapping("/tickets/{ticketKey}")
-    TicketDetail update(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey,
+    TicketDetail updateTicket(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey,
             @Valid @RequestBody UpdateTicketCommand body) {
         return ticketService.update(actor, ticketKey, body);
     }
 
     @PostMapping("/tickets/{ticketKey}/move")
-    TicketDetail move(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey,
+    TicketDetail moveTicket(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey,
             @Valid @RequestBody MoveTicketCommand body) {
         return ticketService.move(actor, ticketKey, body);
     }
 
     @DeleteMapping("/tickets/{ticketKey}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey) {
+    void deleteTicket(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey) {
         ticketService.delete(actor, ticketKey);
     }
 
     @GetMapping("/tickets/next")
     @ApiResponse(responseCode = "200", description = "The next ticket")
     @ApiResponse(responseCode = "204", description = "No ticket found", content = @Content)
-    ResponseEntity<TicketDetail> next(@AuthenticationPrincipal Actor actor,
+    ResponseEntity<TicketDetail> nextTicket(@AuthenticationPrincipal Actor actor,
             @RequestParam(required = false) String project,
             @RequestParam(required = false) List<TicketStatus> status) {
         return ticketService.next(actor, project, status)
