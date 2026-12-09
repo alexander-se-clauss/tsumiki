@@ -31,38 +31,38 @@ class SprintController {
     private final SprintService sprintService;
 
     @GetMapping("/projects/{key}/sprints")
-    List<SprintView> list(@AuthenticationPrincipal Actor actor, @PathVariable String key,
+    List<SprintView> listSprints(@AuthenticationPrincipal Actor actor, @PathVariable String key,
             @RequestParam(required = false) SprintState state) {
         return sprintService.list(actor, key, state);
     }
 
     @PostMapping("/projects/{key}/sprints")
     @ResponseStatus(HttpStatus.CREATED)
-    SprintView create(@AuthenticationPrincipal Actor actor, @PathVariable String key,
+    SprintView createSprint(@AuthenticationPrincipal Actor actor, @PathVariable String key,
             @Valid @RequestBody CreateSprintCommand body) {
         return sprintService.create(actor, key, body);
     }
 
     @PatchMapping("/sprints/{id}")
-    SprintView update(@AuthenticationPrincipal Actor actor, @PathVariable long id,
+    SprintView updateSprint(@AuthenticationPrincipal Actor actor, @PathVariable long id,
             @Valid @RequestBody UpdateSprintCommand body) {
         return sprintService.update(actor, id, body);
     }
 
     @PostMapping("/sprints/{id}/start")
-    SprintView start(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
+    SprintView startSprint(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
         return sprintService.start(actor, id);
     }
 
     @PostMapping("/sprints/{id}/complete")
-    SprintView complete(@AuthenticationPrincipal Actor actor, @PathVariable long id,
+    SprintView completeSprint(@AuthenticationPrincipal Actor actor, @PathVariable long id,
             @Valid @RequestBody CompleteSprintCommand body) {
         return sprintService.complete(actor, id, body);
     }
 
     @DeleteMapping("/sprints/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
+    void deleteSprint(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
         sprintService.delete(actor, id);
     }
 }

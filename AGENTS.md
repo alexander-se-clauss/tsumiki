@@ -32,6 +32,7 @@ docker compose up -d db                      # local PostgreSQL
 docker compose up --build                    # app + db in containers
 cd frontend && npm run dev                   # Vite dev server on :5173
 cd frontend && npm run lint && npm run typecheck && npm test
+cd frontend && npm run api:generate          # regenerate src/api/generated.ts from docs/spec/openapi.json
 ```
 
 ## Rules

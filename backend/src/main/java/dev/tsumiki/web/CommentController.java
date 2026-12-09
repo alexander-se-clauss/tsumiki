@@ -27,26 +27,26 @@ class CommentController {
     private final CommentService commentService;
 
     @GetMapping("/tickets/{ticketKey}/comments")
-    List<CommentView> list(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey) {
+    List<CommentView> listComments(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey) {
         return commentService.list(actor, ticketKey);
     }
 
     @PostMapping("/tickets/{ticketKey}/comments")
     @ResponseStatus(HttpStatus.CREATED)
-    CommentView add(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey,
+    CommentView addComment(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey,
             @Valid @RequestBody CommentCommand body) {
         return commentService.add(actor, ticketKey, body);
     }
 
     @PatchMapping("/comments/{id}")
-    CommentView update(@AuthenticationPrincipal Actor actor, @PathVariable long id,
+    CommentView updateComment(@AuthenticationPrincipal Actor actor, @PathVariable long id,
             @Valid @RequestBody CommentCommand body) {
         return commentService.update(actor, id, body);
     }
 
     @DeleteMapping("/comments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
+    void deleteComment(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
         commentService.delete(actor, id);
     }
 }

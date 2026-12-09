@@ -22,7 +22,8 @@ Agents (REST / MCP) ──┘     web | mcp
 | Backend tests | JUnit 5, Testcontainers (PostgreSQL), ArchUnit |
 | Frontend | React, TypeScript (strict, 6.0 until typescript-eslint supports 7), Vite, MUI + MUI icons, Redux Toolkit with RTK Query, React Router |
 | Frontend extras | `@hello-pangea/dnd` (drag and drop), `@mdxeditor/editor` (Markdown editing), `react-markdown` + `remark-gfm` (Markdown rendering) |
-| Frontend tests | Vitest, Testing Library |
+| Frontend API | `@rtk-query/codegen-openapi` (dev): RTK Query endpoints and types generated from `docs/spec/openapi.json` |
+| Frontend tests | Vitest, Testing Library, MSW (network mocks at the fetch level) |
 | Build | Maven (wrapper in `backend/`), `frontend-maven-plugin` builds the SPA and packs it into the jar |
 | Run | `Dockerfile` (multi-stage) and `compose.yaml` (app + db) |
 
@@ -109,8 +110,9 @@ frontend/src/
 ```
 
 - **Server state only in RTK Query.** Redux slices hold UI state only (filters, selected sprint, dialogs).
-- Cache invalidation by tags (`Project`, `Ticket`, `Comment`, `Sprint`, `User`). Lists poll every 15 seconds while visible (`pollingInterval`) so humans see agent changes without websockets.
-- API types come from the committed OpenAPI document `docs/spec/openapi.json` (`@rtk-query/codegen-openapi` preferred; fallback: `openapi-typescript` types with hand-written endpoints). Decide in step 8, keep it in one place.
+- Cache invalidation by tags (`Me`, `User`, `Project`, `Member`, `Ticket`, `Comment`, `Sprint`). Lists poll every 15 seconds while the tab is visible (`listPolling`: `pollingInterval` with `skipPollingIfUnfocused`, driven by `setupListeners`) so humans see agent changes without websockets.
+- API endpoints and types are generated from the committed OpenAPI document with `@rtk-query/codegen-openapi` (`frontend/openapi-config.json`, `npm run api:generate`, no running backend needed) into `src/api/generated.ts`, which is committed and never edited by hand. Rerun the script whenever `docs/spec/openapi.json` changes. The operation ids (controller method names, unique across controllers) become the hook names, for example `listProjects` → `useListProjectsQuery`.
+- `src/api/api.ts` adds the cache tags to the generated endpoints and re-exports hooks and types; features import from there only. `src/api/baseApi.ts` holds the base query: session cookie, `X-XSRF-TOKEN` header on mutating requests, and on an unexpected 401 it resets the API state, so `me` fails and the protected routes redirect to `/login`.
 - Styling with MUI components and the `sx` prop, one theme in `app/theme.ts`. No custom CSS framework.
 - Dev: Vite on :5173 proxies `/api` and `/mcp` to :8080. Prod: the SPA is served by Spring Boot; non-`/api`, non-`/mcp` paths forward to `index.html`.
 
