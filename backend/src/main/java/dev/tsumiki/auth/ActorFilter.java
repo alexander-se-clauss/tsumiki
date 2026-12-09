@@ -15,12 +15,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Authenticates the request as an {@link Actor}: by bearer token if the header is present,
- * otherwise by the user id in the session. The user is reloaded on every request, so
- * deactivation takes effect immediately. Requests that fail stay anonymous and get 401.
+ * otherwise by the user id in the session, except on {@code bearerOnly} paths. The user is
+ * reloaded on every request, so deactivation takes effect immediately. Requests that fail stay anonymous and get 401.
  */
 @RequiredArgsConstructor
 final class ActorFilter extends OncePerRequestFilter {
@@ -30,6 +31,7 @@ final class ActorFilter extends OncePerRequestFilter {
 
     private final ApiTokenService tokenService;
     private final UserService userService;
+    private final RequestMatcher bearerOnly;
 
     static boolean hasBearerToken(HttpServletRequest request) {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
@@ -41,7 +43,7 @@ final class ActorFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         Optional<Actor> actor = hasBearerToken(request)
                 ? tokenService.authenticate(request.getHeader(HttpHeaders.AUTHORIZATION).substring(BEARER.length()))
-                : sessionActor(request);
+                : bearerOnly.matches(request) ? Optional.empty() : sessionActor(request);
         actor.ifPresent(a -> SecurityContextHolder.getContext()
                 .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(a, null, List.of())));
         chain.doFilter(request, response);

@@ -4,8 +4,8 @@ Lets agents such as Claude Code use Tsumiki with tools instead of raw HTTP. It i
 
 ## Transport and auth
 
-- Streamable HTTP at `/mcp`, enabled with `tsumiki.mcp.enabled=true` (env `TSUMIKI_MCP_ENABLED`, default `true`).
-- Authentication: the same `Authorization: Bearer tsk_...` token as the REST API. The token's user is the actor for every tool call. Missing or invalid tokens get HTTP 401.
+- Streamable HTTP at `/mcp`, **stateless** (no MCP session, every `POST` stands alone), enabled with `tsumiki.mcp.enabled=true` (env `TSUMIKI_MCP_ENABLED`, default `true`). With `false` the endpoint does not exist (404).
+- Authentication: the same `Authorization: Bearer tsk_...` token as the REST API. The token's user is the actor for every tool call. Missing or invalid tokens and deactivated users get HTTP 401. The endpoint accepts **bearer tokens only**: a browser session is ignored (so `/mcp` needs no CSRF token).
 - Example registration in Claude Code:
 
 ```bash
@@ -15,14 +15,14 @@ claude mcp add --transport http tsumiki http://localhost:8080/mcp \
 
 ## Tools
 
-Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are always addressed by key (`APP-42`). Results are JSON text matching the REST views (`TicketSummary`, `TicketDetail`, `CommentView`, `SprintView`); descriptions and comments stay Markdown. Errors are returned as tool errors with the problem `detail` as message (for example "Ticket APP-99 not found").
+Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are always addressed by key (`APP-42`), users by login. Results are JSON text matching the REST views (`ProjectView`, `TicketSummary`, `TicketDetail`, `CommentView`, `SprintView`); descriptions and comments stay Markdown. `TicketWithComments` is `{"ticket": TicketDetail, "comments": CommentView[]}` with the comments oldest first. Errors are returned as tool errors with the problem `detail` of the REST API as message (for example "Project APP not found", "title must not be blank"); an unknown login gives "User x not found".
 
 | Tool | Parameters | Result |
 |---|---|---|
-| `list_projects` | – | Projects of the caller |
-| `list_tickets` | `project`, `status?` (list), `assignee?` (`me`, `none`, or login), `epic?` (key or `none`), `sprint?` (id, `backlog`, `active`), `type?`, `query?`, `limit?` (default 25, max 100) | `TicketSummary[]` |
-| `get_ticket` | `key` | `TicketDetail` **including all comments** (one call gives full context) |
-| `next_ticket` | `project?`, `status?` (list) | `TicketDetail` with comments of the caller's next assigned ticket, or a message that there is none |
+| `list_projects` | – | `ProjectView[]` of the caller |
+| `list_tickets` | `project`, `status?` (list), `assignee?` (`me`, `none`, or login), `epic?` (key or `none`), `sprint?` (id, `backlog`, `active`), `type?`, `query?`, `limit?` (default 25, 1 to 100, otherwise an error) | `TicketSummary[]` in backlog/sprint order |
+| `get_ticket` | `key` | `TicketWithComments` (one call gives full context) |
+| `next_ticket` | `project?`, `status?` (list) | `TicketWithComments` of the caller's next assigned ticket (same rules as `GET /api/tickets/next`), or a text message that there is none |
 | `create_ticket` | `project`, `type`, `title`, `description?`, `priority?`, `epic?`, `assignee?` (login or `me`), `sprint?` (id) | Created `TicketDetail` |
 | `update_ticket` | `key`, `title?`, `description?`, `priority?`, `epic?` (key or `none`), `version?` | Updated `TicketDetail` |
 | `set_status` | `key`, `status` | Updated `TicketDetail` |
@@ -35,7 +35,7 @@ Out of scope for MCP (use the UI or REST): user and token administration, projec
 
 ## Design rules
 
-- Every tool is a one-to-one wrapper over a public service method. No business logic in `mcp`.
+- Every tool is a thin wrapper over public service methods (one call, plus the comment list for `get_ticket`/`next_ticket` and login lookups). No business logic in `mcp`.
 - Tool descriptions are written for an LLM: what the tool does, when to use it, what the parameters mean.
 - Logins instead of numeric user ids, keys instead of internal ids: agents should not need lookups.
-- The MCP SDK specific code is confined to one sub-package (`mcp.adapter`), the rest of `mcp` is plain Java, so the SDK can be swapped.
+- The MCP SDK specific code is confined to one sub-package (`mcp.adapter`), the rest of `mcp` is plain Java (tools described by `McpTool`/`McpParam`), so the SDK can be swapped.

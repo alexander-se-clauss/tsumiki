@@ -52,6 +52,12 @@ public class UserService {
         return users.findById(id).map(UserService::toView);
     }
 
+    /** The user with this login, ignoring case. */
+    @Transactional(readOnly = true)
+    public Optional<UserView> findByLogin(String login) {
+        return users.findByLoginIgnoreCase(login).map(UserService::toView);
+    }
+
     /** The users with these ids, sorted by login; unknown ids are skipped. */
     @Transactional(readOnly = true)
     public List<UserView> findAllById(Collection<Long> ids) {

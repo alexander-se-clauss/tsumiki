@@ -28,6 +28,7 @@ Under construction. The implementation is broken into steps in [docs/steps/](doc
 | [docs/architecture.md](docs/architecture.md) | Structure, module boundaries, security, build |
 | [docs/conventions.md](docs/conventions.md) | Code style and testing rules |
 | [docs/spec/](docs/spec/) | Data model, REST API, MCP tools |
+| [docs/agent-guide.md](docs/agent-guide.md) | Connecting an AI agent (Claude Code) via MCP |
 | [docs/steps/](docs/steps/README.md) | Ordered implementation steps |
 
 ## Quick start

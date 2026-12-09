@@ -90,6 +90,11 @@ public class TestData {
     /** Removes a project and everything it owns, plus the given users. For tests that commit. */
     public void deleteProjectAndUsers(long projectId, long... userIds) {
         jdbc.sql("delete from project where id = ?").param(projectId).update();
+        deleteUsers(userIds);
+    }
+
+    /** Removes users without tickets or comments, with their tokens. For tests that commit. */
+    public void deleteUsers(long... userIds) {
         for (long userId : userIds) {
             jdbc.sql("delete from app_user where id = ?").param(userId).update();
         }
