@@ -25,11 +25,13 @@ import { EpicSelect } from './EpicSelect'
 
 type Props = {
   projectKey: string
+  /** Creates only tickets of this type (the type select is disabled). */
+  fixedType?: TicketType
   onClose: () => void
 }
 
-export function CreateTicketDialog({ projectKey, onClose }: Props) {
-  const [type, setType] = useState<TicketType>('TASK')
+export function CreateTicketDialog({ projectKey, fixedType, onClose }: Props) {
+  const [type, setType] = useState<TicketType>(fixedType ?? 'TASK')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState<Priority>('MEDIUM')
@@ -67,7 +69,7 @@ export function CreateTicketDialog({ projectKey, onClose }: Props) {
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
       <form onSubmit={submit} noValidate>
-        <DialogTitle>Create ticket</DialogTitle>
+        <DialogTitle>{fixedType === 'EPIC' ? 'Create epic' : 'Create ticket'}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {error && !Object.keys(fieldErrors).length && <ErrorAlert error={error} />}
@@ -77,6 +79,7 @@ export function CreateTicketDialog({ projectKey, onClose }: Props) {
                 label="Type"
                 value={type}
                 onChange={(e) => setType(e.target.value as TicketType)}
+                disabled={Boolean(fixedType)}
                 sx={{ width: 160 }}
               >
                 {TYPES.map((t) => (
