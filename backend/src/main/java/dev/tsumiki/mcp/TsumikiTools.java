@@ -6,6 +6,7 @@ import dev.tsumiki.common.ForbiddenException;
 import dev.tsumiki.common.NotFoundException;
 import dev.tsumiki.common.ValidationException;
 import dev.tsumiki.project.ProjectService;
+import dev.tsumiki.sprint.CreateSprintCommand;
 import dev.tsumiki.sprint.SprintService;
 import dev.tsumiki.sprint.SprintState;
 import dev.tsumiki.ticket.CommentCommand;
@@ -128,7 +129,18 @@ public class TsumikiTools {
                                 + "planned ones by start date, then closed ones, newest first.",
                         List.of(PROJECT, enumParam("state", SprintState.class, false, "Only sprints in this state.")),
                         (actor, args) -> sprintService.list(actor, args.requiredString("project"),
-                                args.enumValue("state", SprintState.class))));
+                                args.enumValue("state", SprintState.class))),
+                new McpTool("create_sprint",
+                        "Creates a sprint in state PLANNED and returns it with its id. Put tickets into it with "
+                                + "create_ticket or move_to_sprint. Starting and completing sprints is done by humans in the UI.",
+                        List.of(PROJECT,
+                                string("name", true, "Sprint name, at most 100 characters."),
+                                string("goal", false, "What the sprint should achieve, in Markdown."),
+                                string("startDate", false, "Planned start date, e.g. 2026-12-14."),
+                                string("endDate", false, "Planned end date, not before the start date.")),
+                        (actor, args) -> sprintService.create(actor, args.requiredString("project"),
+                                valid(new CreateSprintCommand(args.requiredString("name"), args.string("goal"),
+                                        args.date("startDate"), args.date("endDate"))))));
     }
 
     /**

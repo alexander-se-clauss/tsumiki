@@ -148,6 +148,19 @@ class McpApiTest {
             assertThat(error(call(client, "list_tickets", Map.of("project", "MCP", "assignee", "ghost"))))
                     .isEqualTo("User ghost not found");
 
+            JsonNode sprint = result(call(client, "create_sprint", Map.of("project", "MCP", "name", "Next",
+                    "goal", "Ship *it*", "startDate", "2026-12-14", "endDate", "2026-12-28")));
+            assertThat(sprint.path("state").asString()).isEqualTo("PLANNED");
+            assertThat(sprint.path("goal").asString()).isEqualTo("Ship *it*");
+            assertThat(sprint.path("endDate").asString()).isEqualTo("2026-12-28");
+            assertThat(result(call(client, "list_sprints", Map.of("project", "MCP", "state", "PLANNED")))
+                    .valueStream().map(s -> s.path("id").asLong())).containsExactly(sprint.path("id").asLong());
+            assertThat(error(call(client, "create_sprint", Map.of("project", "MCP", "name", "X", "startDate", "14.12."))))
+                    .isEqualTo("startDate must be a date like 2026-12-14");
+            assertThat(error(call(client, "create_sprint", Map.of("project", "MCP", "name", "X",
+                    "startDate", "2026-12-14", "endDate", "2026-12-13"))))
+                    .isEqualTo("endDate must not be before the start date");
+
             JsonNode next = result(call(client, "next_ticket", Map.of("project", "MCP")));
             assertThat(next.path("ticket").path("key").asString()).isEqualTo("MCP-2");
             assertThat(next.path("comments").valueStream().map(c -> c.path("body").asString()))

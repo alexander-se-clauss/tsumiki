@@ -30,8 +30,9 @@ Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are alw
 | `move_to_sprint` | `key`, `sprint` (id or `backlog`) | Updated `TicketDetail` |
 | `add_comment` | `key`, `body` (Markdown) | `CommentView` |
 | `list_sprints` | `project`, `state?` | `SprintView[]` |
+| `create_sprint` | `project`, `name`, `goal?` (Markdown), `startDate?`, `endDate?` (ISO dates, `2026-12-14`) | Created `SprintView` (state `PLANNED`) |
 
-Out of scope for MCP (use the UI or REST): user and token administration, project and sprint administration, deleting tickets, reordering.
+Out of scope for MCP (use the UI or REST): user and token administration, project administration, sprint administration other than creating sprints (start, complete, edit, delete), deleting tickets, reordering.
 
 ## Design rules
 
