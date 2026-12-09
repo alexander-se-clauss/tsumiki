@@ -79,16 +79,18 @@ Passwords have 8 to 72 bytes (BCrypt limit). Logins are unique ignoring case (40
 
 ## Projects and members
 
+"Member" includes admins: an admin has full member rights in every project, without being a member.
+
 | Method and path | Who | Description |
 |---|---|---|
-| `GET /api/projects` | any | Projects the caller is a member of (admin: all). |
-| `POST /api/projects` `{key, name, description?}` | human | Create; the creator becomes member. 409 if key exists. |
+| `GET /api/projects` | any | Projects the caller is a member of (admin: all), ordered by key. |
+| `POST /api/projects` `{key, name, description?}` | human | Create; the creator becomes member. 201. Key matches `^[A-Z][A-Z0-9]{1,9}$` (400). 409 if key exists. Agents: 403. |
 | `GET /api/projects/{key}` | member | `ProjectView`. |
-| `PATCH /api/projects/{key}` `{name?, description?}` | member | The key cannot change. |
-| `DELETE /api/projects/{key}` | admin | Deletes the project with all its data. 204. |
-| `GET /api/projects/{key}/members` | member | List `UserRef`s. |
-| `PUT /api/projects/{key}/members/{userId}` | member | Add member (idempotent). 204. |
-| `DELETE /api/projects/{key}/members/{userId}` | member | Remove member. 409 if the user still has assigned tickets in the project. |
+| `PATCH /api/projects/{key}` `{name?, description?}` | member | Absent or `null` fields stay unchanged; `""` clears the description. The key cannot change. |
+| `DELETE /api/projects/{key}` | admin | Deletes the project with all its data. 204. A member who is not admin gets 403. |
+| `GET /api/projects/{key}/members` | member | List `UserView`s, including deactivated users, ordered by login. |
+| `PUT /api/projects/{key}/members/{userId}` | member | Add member (idempotent, humans or agents). 204. 404 for an unknown user, 400 (`errors.userId`) for a deactivated one. |
+| `DELETE /api/projects/{key}/members/{userId}` | member | Remove member. 204, also if the user is not a member. 409 if the user still has assigned tickets in the project. |
 
 ## Tickets
 

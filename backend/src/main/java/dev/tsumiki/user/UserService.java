@@ -8,6 +8,8 @@ import dev.tsumiki.common.UserType;
 import dev.tsumiki.common.ValidationException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +47,15 @@ public class UserService {
     @Transactional(readOnly = true)
     public Optional<UserView> findById(long id) {
         return users.findById(id).map(UserService::toView);
+    }
+
+    /** The users with these ids, sorted by login; unknown ids are skipped. */
+    @Transactional(readOnly = true)
+    public List<UserView> findAllById(Collection<Long> ids) {
+        return users.findAllById(ids).stream()
+                .sorted(Comparator.comparing(UserEntity::getLogin, String.CASE_INSENSITIVE_ORDER))
+                .map(UserService::toView)
+                .toList();
     }
 
     @Transactional

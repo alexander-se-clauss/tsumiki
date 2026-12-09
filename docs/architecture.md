@@ -70,7 +70,7 @@ mcp/       MCP adapter (optional, switch: tsumiki.mcp.enabled)
 
 ### Authorization model
 
-- Admin (`admin = true`, humans only): manage users, delete projects, see all projects.
+- Admin (`admin = true`, humans only): manage users, delete projects, see all projects, full member rights in every project.
 - Project member: full access to everything in the project.
 - Everyone else: no access. Resources of projects the actor cannot see answer **404**, not 403.
 - Assignees must be active members of the ticket's project.
