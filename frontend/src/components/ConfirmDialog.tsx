@@ -6,6 +6,8 @@ type Props = {
   title: string
   children: ReactNode
   confirmLabel?: string
+  /** Destructive actions (the default) get a red confirm button. */
+  color?: 'error' | 'primary'
   busy?: boolean
   onConfirm: () => void
   onClose: () => void
@@ -16,6 +18,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel = 'Confirm',
+  color = 'error',
   busy = false,
   onConfirm,
   onClose,
@@ -26,7 +29,7 @@ export function ConfirmDialog({
       <DialogContent>{children}</DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" color="error" onClick={onConfirm} loading={busy}>
+        <Button variant="contained" color={color} onClick={onConfirm} loading={busy}>
           {confirmLabel}
         </Button>
       </DialogActions>

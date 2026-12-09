@@ -5,13 +5,14 @@ import { useGetProjectQuery } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PageHeader } from '../../components/PageHeader'
+import { BacklogTab } from '../backlog/BacklogTab'
 import { CreateTicketDialog } from '../tickets/CreateTicketDialog'
 import { TicketsTab } from '../tickets/TicketsTab'
 
 // Tabs without a path get their content in later steps; until then they are disabled.
 const TABS = [
   { label: 'Board' },
-  { label: 'Backlog' },
+  { label: 'Backlog', path: 'backlog' },
   { label: 'Epics' },
   { label: 'Tickets', path: 'tickets' },
   { label: 'Settings' },
@@ -51,7 +52,13 @@ export function ProjectPage() {
       >
         {TABS.map((t) =>
           t.path ? (
-            <Tab key={t.label} label={t.label} value={t.path} component={RouterLink} to={t.path} />
+            <Tab
+              key={t.label}
+              label={t.label}
+              value={t.path}
+              component={RouterLink}
+              to={`/p/${key}/${t.path}`}
+            />
           ) : (
             <Tab key={t.label} label={t.label} disabled />
           ),
@@ -59,6 +66,7 @@ export function ProjectPage() {
       </Tabs>
       <Routes>
         <Route index element={<Navigate to="tickets" replace />} />
+        <Route path="backlog" element={<BacklogTab projectKey={key} />} />
         <Route path="tickets" element={<TicketsTab projectKey={key} />} />
       </Routes>
       {creating && <CreateTicketDialog projectKey={key} onClose={() => setCreating(false)} />}
