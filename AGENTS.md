@@ -9,18 +9,21 @@ Backend: Java 21, Spring Boot, PostgreSQL. Frontend: React, TypeScript, MUI, Red
 - `docs/architecture.md` – structure, module boundaries, security
 - `docs/conventions.md` – code style, testing
 - `docs/spec/` – data model, REST API, MCP tools (source of truth)
-- `docs/steps/README.md` – ordered implementation steps with status
+- `docs/agent-guide.md` – how agents work with Tsumiki tickets
+- `docs/steps/` – history: the 14 steps that built the base (all done, not a work queue)
 
 ## How to work
 
-1. Open `docs/steps/README.md` and take the first unchecked step.
-2. Read that step file and the docs it links to.
-3. Implement exactly that step. Do not pull in work from later steps.
-4. Write the tests listed in the step, focused and without bloat (see `docs/conventions.md`). Run the checks below until everything is green.
-5. Review your own diff before handing it in: standard framework mechanisms instead of custom code, no unused code or config, no redundant tests (see `docs/conventions.md`).
-6. Tick the step's checkbox in `docs/steps/README.md`. **Do not commit.** Leave the changes uncommitted, summarize them and propose a commit message. A human reviews the step and commits it, or asks you to.
-7. If the spec is wrong or ambiguous, fix the spec doc as part of the step and say so in the summary and the proposed commit message. Do not deviate silently.
-8. If something is unclear and a wrong guess would be expensive, ask before building.
+Work on this repository is planned and tracked as tickets in **Tsumiki itself**: project `DEMO` of the locally running instance (http://localhost:8080), through the `tsumiki` MCP tools. Humans review in the app. If the `tsumiki` tools are not available (app not running, MCP not connected), stop and say so.
+
+1. **Find your ticket.** Call `list_tickets` with project `DEMO`, sprint `active`, assignee `me`, status `BACKLOG`, `DRAFT`, `ANALYSIS`, `IN_PROGRESS`. Continue a ticket that is already in `ANALYSIS` or `IN_PROGRESS`; otherwise take the first one in the list (sprint order is the planned order). A `BACKLOG` ticket in the active sprint is ready to be worked on. Nothing in the list, or no active sprint: stop and say so (humans start sprints).
+2. **Read it fully** with `get_ticket`: description and all comments, then its epic with `get_ticket` too. Read the project description (`list_projects`): it names the reviewer. Then read the docs the ticket links to.
+3. **Analyse.** Set the status to `ANALYSIS`, comment your plan with `add_comment`. If something is unclear and a wrong guess would be expensive: ask in a comment, assign the ticket to `Alex` with `assign_ticket` and stop.
+4. **Implement** exactly that ticket, nothing from other tickets. Set the status to `IN_PROGRESS`. Write the tests the ticket lists, focused and without bloat (see `docs/conventions.md`). Run the checks below until everything is green.
+5. **Review your own diff**: standard framework mechanisms instead of custom code, no unused code or config, no redundant tests (see `docs/conventions.md`).
+6. If the spec is wrong or ambiguous, fix the spec doc as part of the ticket and say so in the handoff comment and the proposed commit message. Do not deviate silently.
+7. **Follow-up work** you find on the way becomes a new ticket (`create_ticket`, project `DEMO`, with Goal / Context / Tasks / Tests / Acceptance criteria / Out of scope, self-contained so an agent can pick it up from the description alone). Do not widen the scope.
+8. **Hand off.** **Do not commit**: leave the changes uncommitted. Add a comment with what you changed, how it was tested (the checks you ran and their result) and a proposed imperative commit message that starts with the ticket key (`DEMO-42 Add login form`). Then set the status to `REVIEW` and assign the ticket to `Alex`. Never set `DONE`: Alex does that after review and commits, or asks you to.
 
 ## Commands
 
@@ -45,12 +48,12 @@ cd frontend && npm run api:generate          # regenerate src/api/generated.ts f
 - **Respect module boundaries**: `web` and `mcp` talk to the public services only. Nothing outside `mcp` may depend on `mcp`. ArchUnit tests enforce this, do not weaken them.
 - **Database changes** only via new Flyway migrations. Never edit a migration that is already committed (V1 may only be changed in step 2).
 - **Secrets** never go into the repo. Configuration via environment variables.
-- **Tests are part of the step.** No step is done without them.
+- **Tests are part of the ticket.** No ticket is done without them.
 
 ## Definition of done
 
 - Backend: `./backend/mvnw -f backend verify` is green.
 - Frontend: lint, typecheck and tests are green.
-- Acceptance criteria of the step are met.
+- Acceptance criteria of the ticket are met.
 - Docs touched by the change are up to date.
-- Step checkbox ticked, changes left uncommitted for review, with a proposed imperative English commit message.
+- Changes left uncommitted, ticket in `REVIEW` and assigned to `Alex`, with a handoff comment containing the proposed commit message (`DEMO-42 ...`).

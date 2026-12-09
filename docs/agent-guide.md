@@ -55,8 +55,10 @@ Work is tracked in Tsumiki, project `APP`, through the `tsumiki` MCP tools.
    to the reporter with `assign_ticket` and stop.
 4. Set the status to `IN_PROGRESS` when you start implementing.
 5. When you are done, comment what you changed and how it was tested, then set the status to `REVIEW`
-   and assign the ticket to the reporter (or whoever the ticket names as reviewer).
+   and assign the ticket to the reporter. If the reporter is yourself or another agent, assign it to
+   the reviewer named in the project description (`list_projects`).
 6. Never set a ticket to `DONE`. Humans do that after review.
 7. Reference the ticket key in every commit message, e.g. `APP-42 Add login form`.
 8. Create new tickets with `create_ticket` for follow-up work you find, instead of widening the scope.
+   Structure the description as Goal / Context / Tasks / Tests / Acceptance criteria / Out of scope.
 ```

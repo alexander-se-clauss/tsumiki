@@ -1,5 +1,7 @@
 # Implementation steps
 
+**All steps are complete.** This list is the history of how the base was built. New work is tracked as tickets in Tsumiki itself (project `DEMO`); see "How to work" in `AGENTS.md`.
+
 Work through the steps in order. Each step is small enough for one focused session and ends with a green build. Tick the box when the acceptance criteria are met. Rules for working are in `AGENTS.md`.
 
 Steps 1 to 6 build the complete backend, step 7 adds the MCP adapter (so agents can already use the tool while the UI is built), steps 8 to 12 build the frontend, step 13 polishes and packages, step 14 redesigns the UI.
