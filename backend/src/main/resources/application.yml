@@ -27,6 +27,16 @@ management:
       exposure:
         include: health
 
+springdoc:
+  # stable, readable output for the committed snapshot docs/spec/openapi.json
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
+  default-produces-media-type: application/json
+  model-converters:
+    # view fields annotated with JSpecify @Nullable are documented as nullable
+    java-nullable-property-customizer:
+      enabled: true
+
 tsumiki:
   mcp:
     enabled: true

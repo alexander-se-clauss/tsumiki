@@ -6,7 +6,7 @@ Create, read, update, delete, list, order and move tickets, including keys, filt
 
 ## Read
 
-`docs/spec/api.md` (Tickets), `docs/spec/data-model.md` (rules not expressible in SQL), `docs/product.md` (workflow), `docs/architecture.md` (Concurrency and ordering).
+`docs/spec/api.md` (Tickets, OpenAPI document), `docs/spec/data-model.md` (rules not expressible in SQL), `docs/product.md` (workflow), `docs/architecture.md` (Concurrency and ordering).
 
 ## Tasks
 
@@ -20,7 +20,13 @@ Create, read, update, delete, list, order and move tickets, including keys, filt
 8. **Detail**: `commentCount`, epic `progress` (done/total of tickets with this epic), reporter.
 9. **Delete**: members can delete tickets; comments cascade.
 10. **Next**: as specified (priority order, then `sortOrder`; default statuses exclude `BACKLOG` and `DONE`), 204 when nothing is found.
-11. `TicketController` in `web`. Also wire the project-member removal check from step 4 (members with assigned tickets cannot be removed) via a public `TicketService` method.
+11. `TicketController` in `web`. Also wire the project-member removal check from step 4 (members with assigned tickets cannot be removed): `ProjectService` publishes a `MemberRemovingEvent` that `TicketService` handles and vetoes (no service cycle, see `docs/architecture.md`).
+12. **OpenAPI document** for all endpoints so far (auth, users, tokens, projects, tickets):
+    - Security schemes for the bearer token and the session cookie.
+    - Real status codes: 201, 204, and the problem-details error responses from the spec.
+    - Required vs optional fields, and a short note on PATCH semantics (absent = unchanged, `null` = clear).
+    - Use springdoc/Swagger annotations only where the generated document is wrong. No Swagger UI.
+    - Commit the document as `docs/spec/openapi.json` (pretty-printed, stable order).
 
 ## Tests
 
@@ -32,11 +38,12 @@ Create, read, update, delete, list, order and move tickets, including keys, filt
 - List filters, `me`/`none`/`active`/`backlog` shortcuts, paging, sorting, `q`.
 - Next: priority order, status restriction, empty result.
 - Authorization via both session and bearer token.
+- OpenAPI snapshot: the generated `/v3/api-docs` equals `docs/spec/openapi.json`. On failure the message says how to regenerate the file.
 
 ## Acceptance criteria
 
-- Every endpoint of the "Tickets" section in `docs/spec/api.md` behaves as specified.
-- `GET /v3/api-docs` documents them with accurate schemas.
+- Every endpoint of the "Tickets" section in `docs/spec/api.md` behaves as specified, except the epics listing (`GET /api/projects/{key}/epics`), which is step 6.
+- `GET /v3/api-docs` documents all endpoints so far with accurate schemas, status codes and security, and matches the committed `docs/spec/openapi.json`.
 - `verify` green.
 
 ## Out of scope

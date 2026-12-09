@@ -5,6 +5,7 @@ import dev.tsumiki.common.Actor;
 import dev.tsumiki.common.NotFoundException;
 import dev.tsumiki.user.UserService;
 import dev.tsumiki.user.UserView;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -28,6 +29,7 @@ class AuthController {
     private final UserService userService;
 
     @PostMapping("/login")
+    @SecurityRequirements
     UserView login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
         return sessionLogin.login(body.login(), body.password(), request, response);
     }

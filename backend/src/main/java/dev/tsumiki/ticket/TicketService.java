@@ -1,0 +1,429 @@
+package dev.tsumiki.ticket;
+
+import dev.tsumiki.common.Actor;
+import dev.tsumiki.common.ConflictException;
+import dev.tsumiki.common.NotFoundException;
+import dev.tsumiki.common.PageView;
+import dev.tsumiki.common.ValidationException;
+import dev.tsumiki.project.MemberRemovingEvent;
+import dev.tsumiki.project.ProjectRef;
+import dev.tsumiki.project.ProjectService;
+import dev.tsumiki.sprint.SprintRef;
+import dev.tsumiki.sprint.SprintService;
+import dev.tsumiki.sprint.SprintState;
+import dev.tsumiki.user.UserRef;
+import dev.tsumiki.user.UserService;
+import java.time.Clock;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Tickets: create, read, update, move, delete, list and the "next ticket" helper. Tickets of
+ * projects the actor cannot access do not exist for them ({@link NotFoundException}). Changes of
+ * status, assignee, epic and sprint are logged as SYSTEM comments in the same transaction.
+ */
+@Service
+@RequiredArgsConstructor
+public class TicketService {
+
+    private static final Pattern KEY = Pattern.compile("([A-Z][A-Z0-9]{1,9})-([1-9][0-9]{0,8})");
+    private static final double GAP = 1000;
+    /** Below this gap the midpoint loses precision, so the context is renumbered first. */
+    private static final double MIN_GAP = 1e-6;
+    private static final int MAX_PAGE_SIZE = 200;
+    private static final Sort BY_PRIORITY = Sort.by("priorityRank", "sortOrder", "id");
+    private static final EnumSet<TicketStatus> NEXT_DEFAULT_STATUSES =
+            EnumSet.complementOf(EnumSet.of(TicketStatus.BACKLOG, TicketStatus.DONE));
+    private static final String NONE = "none";
+
+    private final TicketRepository tickets;
+    private final CommentRepository comments;
+    private final ProjectService projectService;
+    private final SprintService sprintService;
+    private final UserService userService;
+    private final Clock clock;
+
+    @Transactional
+    public TicketDetail create(Actor actor, String projectKey, CreateTicketCommand command) {
+        ProjectRef project = projectService.requireMember(actor, projectKey);
+        if (command.assigneeId() != null) {
+            requireAssignable(project, command.assigneeId());
+        }
+        Long epicId = command.epicKey() == null ? null : epicId(project, command.type(), command.epicKey());
+        if (command.sprintId() != null) {
+            requireSprint(project, command.type(), command.sprintId());
+        }
+        int number = projectService.nextTicketNumber(project.id());
+        TicketEntity ticket = new TicketEntity(project.id(), number, command.type(), command.title(), actor.userId(),
+                appendOrder(project.id(), command.sprintId()), clock.instant());
+        if (command.description() != null) {
+            ticket.setDescription(command.description());
+        }
+        if (command.status() != null) {
+            ticket.setStatus(command.status());
+        }
+        if (command.priority() != null) {
+            ticket.setPriority(command.priority());
+        }
+        ticket.setAssigneeId(command.assigneeId());
+        ticket.setEpicId(epicId);
+        ticket.setSprintId(command.sprintId());
+        return toDetail(project, tickets.save(ticket));
+    }
+
+    @Transactional(readOnly = true)
+    public TicketDetail get(Actor actor, String ticketKey) {
+        ProjectRef project = projectOf(actor, ticketKey);
+        return toDetail(project, ticket(project, ticketKey));
+    }
+
+    /** Partial update; changing the sprint appends the ticket to the end of the target context. */
+    @Transactional
+    public TicketDetail update(Actor actor, String ticketKey, UpdateTicketCommand command) {
+        ProjectRef project = projectOf(actor, ticketKey);
+        TicketEntity ticket = ticket(project, ticketKey);
+        if (command.version() != null && command.version() != ticket.getVersion()) {
+            throw new ConflictException("Ticket " + ticketKey + " was changed in the meantime (version "
+                    + ticket.getVersion() + ")");
+        }
+        Snapshot before = Snapshot.of(ticket);
+        if (command.title() != null) {
+            ticket.setTitle(command.title());
+        }
+        if (command.description() != null) {
+            ticket.setDescription(command.description());
+        }
+        if (command.status() != null) {
+            ticket.setStatus(command.status());
+        }
+        if (command.priority() != null) {
+            ticket.setPriority(command.priority());
+        }
+        if (command.assigneeId() != null) {
+            Long assigneeId = command.assigneeId().orElse(null);
+            if (assigneeId != null && !assigneeId.equals(ticket.getAssigneeId())) {
+                requireAssignable(project, assigneeId);
+            }
+            ticket.setAssigneeId(assigneeId);
+        }
+        if (command.epicKey() != null) {
+            ticket.setEpicId(command.epicKey().map(key -> epicId(project, ticket.getType(), key)).orElse(null));
+        }
+        if (command.sprintId() != null) {
+            Long sprintId = command.sprintId().orElse(null);
+            if (!Objects.equals(sprintId, ticket.getSprintId())) {
+                if (sprintId != null) {
+                    requireSprint(project, ticket.getType(), sprintId);
+                }
+                ticket.setSortOrder(appendOrder(project.id(), sprintId));
+                ticket.setSprintId(sprintId);
+            }
+        }
+        ticket.setUpdatedAt(clock.instant());
+        logChanges(actor, project, before, ticket);
+        return toDetail(project, ticket);
+    }
+
+    /**
+     * Places the ticket in a context (sprint or backlog) directly after {@code afterKey}, or at the
+     * top, and optionally sets its status.
+     */
+    @Transactional
+    public TicketDetail move(Actor actor, String ticketKey, MoveTicketCommand command) {
+        ProjectRef project = projectOf(actor, ticketKey);
+        TicketEntity ticket = ticket(project, ticketKey);
+        Long sprintId = command.sprintId().orElse(null);
+        if (sprintId != null && !sprintId.equals(ticket.getSprintId())) {
+            requireSprint(project, ticket.getType(), sprintId);
+        }
+        Snapshot before = Snapshot.of(ticket);
+        double sortOrder = placement(project, ticket.getId(), sprintId, command.afterKey());
+        // placement may have renumbered the context, which detaches all loaded entities
+        ticket = tickets.findById(ticket.getId()).orElseThrow();
+        ticket.setSprintId(sprintId);
+        ticket.setSortOrder(sortOrder);
+        if (command.status() != null) {
+            ticket.setStatus(command.status());
+        }
+        ticket.setUpdatedAt(clock.instant());
+        logChanges(actor, project, before, ticket);
+        return toDetail(project, ticket);
+    }
+
+    /** Deletes the ticket; the database cascades to its comments and clears it as epic of other tickets. */
+    @Transactional
+    public void delete(Actor actor, String ticketKey) {
+        ProjectRef project = projectOf(actor, ticketKey);
+        tickets.delete(ticket(project, ticketKey));
+    }
+
+    @Transactional(readOnly = true)
+    public PageView<TicketSummary> list(Actor actor, String projectKey, TicketFilter filter) {
+        ProjectRef project = projectService.requireMember(actor, projectKey);
+        if (filter.page() < 0) {
+            throw new ValidationException("page", "must not be negative");
+        }
+        if (filter.size() < 1 || filter.size() > MAX_PAGE_SIZE) {
+            throw new ValidationException("size", "must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        Specification<TicketEntity> spec = Stream.of(
+                        TicketSpecifications.inProject(project.id()),
+                        TicketSpecifications.ofType(filter.type()),
+                        TicketSpecifications.withStatus(filter.status()),
+                        assigneeFilter(actor, filter.assignee()),
+                        epicFilter(project, filter.epic()),
+                        sprintFilter(project, filter.sprint()),
+                        TicketSpecifications.containing(filter.q()))
+                .filter(Objects::nonNull)
+                .reduce(Specification.unrestricted(), Specification::and);
+        Page<TicketEntity> page = tickets.findAll(spec, PageRequest.of(filter.page(), filter.size(), sort(filter.sort())));
+        return new PageView<>(toSummaries(project, page.getContent()), filter.page(), filter.size(), page.getTotalElements());
+    }
+
+    /**
+     * The first ticket assigned to the actor by priority (urgent first), then order; optionally
+     * restricted to one project and to statuses (default: all but BACKLOG and DONE).
+     */
+    @Transactional(readOnly = true)
+    public Optional<TicketDetail> next(Actor actor, String projectKey, List<TicketStatus> statuses) {
+        Specification<TicketEntity> spec = TicketSpecifications.assignedTo(actor.userId())
+                .and(TicketSpecifications.withStatus(statuses == null || statuses.isEmpty()
+                        ? List.copyOf(NEXT_DEFAULT_STATUSES) : statuses));
+        if (projectKey != null) {
+            spec = spec.and(TicketSpecifications.inProject(projectService.requireMember(actor, projectKey).id()));
+        }
+        return tickets.findBy(spec, query -> query.sortBy(BY_PRIORITY).first())
+                .map(ticket -> toDetail(projectService.ref(ticket.getProjectId()), ticket));
+    }
+
+    /** Vetoes removing a project member who still has assigned tickets in the project. */
+    @EventListener
+    public void onMemberRemoving(MemberRemovingEvent event) {
+        if (tickets.existsByProjectIdAndAssigneeId(event.projectId(), event.userId())) {
+            throw new ConflictException("The user still has assigned tickets in this project");
+        }
+    }
+
+    private ProjectRef projectOf(Actor actor, String ticketKey) {
+        Matcher matcher = KEY.matcher(ticketKey);
+        if (!matcher.matches()) {
+            throw new NotFoundException("Ticket " + ticketKey + " not found");
+        }
+        return projectService.requireMember(actor, matcher.group(1));
+    }
+
+    private TicketEntity ticket(ProjectRef project, String ticketKey) {
+        return findInProject(project, ticketKey)
+                .orElseThrow(() -> new NotFoundException("Ticket " + ticketKey + " not found"));
+    }
+
+    /** The ticket with this key if it belongs to the project. */
+    private Optional<TicketEntity> findInProject(ProjectRef project, String ticketKey) {
+        Matcher matcher = KEY.matcher(ticketKey);
+        if (!matcher.matches() || !matcher.group(1).equals(project.key())) {
+            return Optional.empty();
+        }
+        return tickets.findByProjectIdAndNumber(project.id(), Integer.parseInt(matcher.group(2)));
+    }
+
+    private void requireAssignable(ProjectRef project, long userId) {
+        if (!projectService.isActiveMember(project.key(), userId)) {
+            throw new ValidationException("assigneeId", "must be an active member of the project");
+        }
+    }
+
+    private long epicId(ProjectRef project, TicketType type, String epicKey) {
+        if (type == TicketType.EPIC) {
+            throw new ValidationException("epicKey", "an epic cannot belong to an epic");
+        }
+        return findInProject(project, epicKey)
+                .filter(epic -> epic.getType() == TicketType.EPIC)
+                .orElseThrow(() -> new ValidationException("epicKey", "must be an epic of the same project"))
+                .getId();
+    }
+
+    private void requireSprint(ProjectRef project, TicketType type, long sprintId) {
+        if (type == TicketType.EPIC) {
+            throw new ValidationException("sprintId", "epics cannot be put into a sprint");
+        }
+        SprintRef sprint = sprintService.findRef(sprintId)
+                .filter(s -> s.projectId() == project.id())
+                .orElseThrow(() -> new ValidationException("sprintId", "must be a sprint of the same project"));
+        if (sprint.state() == SprintState.CLOSED) {
+            throw new ValidationException("sprintId", "must not be a closed sprint");
+        }
+    }
+
+    /** Sort order for the end of a context. */
+    private double appendOrder(long projectId, Long sprintId) {
+        return tickets.findFirstByProjectIdAndSprintIdOrderBySortOrderDesc(projectId, sprintId)
+                .map(last -> last.getSortOrder() + GAP)
+                .orElse(GAP);
+    }
+
+    /** Sort order directly after {@code afterKey}, or at the top if it is null; renumbers if the gap is too small. */
+    private double placement(ProjectRef project, long ticketId, Long sprintId, String afterKey) {
+        if (afterKey == null) {
+            return tickets.findFirstByProjectIdAndSprintIdAndIdNotOrderBySortOrderAsc(project.id(), sprintId, ticketId)
+                    .map(first -> first.getSortOrder() - GAP)
+                    .orElse(GAP);
+        }
+        TicketEntity after = findInProject(project, afterKey)
+                .filter(t -> t.getId() != ticketId && Objects.equals(t.getSprintId(), sprintId))
+                .orElseThrow(() -> new ValidationException("afterKey", "must be another ticket in the target context"));
+        Optional<TicketEntity> next = tickets.findFirstByProjectIdAndSprintIdAndIdNotAndSortOrderGreaterThanOrderBySortOrderAsc(
+                project.id(), sprintId, ticketId, after.getSortOrder());
+        if (next.isEmpty()) {
+            return after.getSortOrder() + GAP;
+        }
+        if (next.get().getSortOrder() - after.getSortOrder() < MIN_GAP) {
+            tickets.renumber(project.id(), sprintId);
+            return placement(project, ticketId, sprintId, afterKey);
+        }
+        return (after.getSortOrder() + next.get().getSortOrder()) / 2;
+    }
+
+    private Specification<TicketEntity> assigneeFilter(Actor actor, String assignee) {
+        if (assignee == null) {
+            return null;
+        }
+        return switch (assignee) {
+            case "me" -> TicketSpecifications.assignedTo(actor.userId());
+            case NONE -> TicketSpecifications.unassigned();
+            default -> TicketSpecifications.assignedTo(parseId("assignee", assignee));
+        };
+    }
+
+    /** An unknown epic key matches no ticket. */
+    private Specification<TicketEntity> epicFilter(ProjectRef project, String epic) {
+        if (epic == null) {
+            return null;
+        }
+        if (epic.equals(NONE)) {
+            return TicketSpecifications.withoutEpic();
+        }
+        return findInProject(project, epic)
+                .map(e -> TicketSpecifications.inEpic(e.getId()))
+                .orElseGet(TicketSpecifications::nothing);
+    }
+
+    /** Without an active sprint, {@code active} matches no ticket. */
+    private Specification<TicketEntity> sprintFilter(ProjectRef project, String sprint) {
+        if (sprint == null) {
+            return null;
+        }
+        return switch (sprint) {
+            case "backlog" -> TicketSpecifications.inSprint(null);
+            case "active" -> sprintService.findActive(project.id())
+                    .map(s -> TicketSpecifications.inSprint(s.id()))
+                    .orElseGet(TicketSpecifications::nothing);
+            default -> TicketSpecifications.inSprint(parseId("sprint", sprint));
+        };
+    }
+
+    private static long parseId(String field, String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw new ValidationException(field, "is not a valid value");
+        }
+    }
+
+    private static Sort sort(String sort) {
+        return switch (sort) {
+            case "order" -> Sort.by("sortOrder", "id");
+            case "updated" -> Sort.by(Sort.Direction.DESC, "updatedAt", "id");
+            case "priority" -> BY_PRIORITY;
+            default -> throw new ValidationException("sort", "must be one of order, updated, priority");
+        };
+    }
+
+    private void logChanges(Actor actor, ProjectRef project, Snapshot before, TicketEntity ticket) {
+        if (before.status() != ticket.getStatus()) {
+            addSystemComment(actor, ticket, "Status: " + before.status() + " → " + ticket.getStatus());
+        }
+        if (!Objects.equals(before.assigneeId(), ticket.getAssigneeId())) {
+            Map<Long, UserRef> users = userService.findRefs(
+                    Stream.of(before.assigneeId(), ticket.getAssigneeId()).filter(Objects::nonNull).toList());
+            addSystemComment(actor, ticket, "Assignee: " + login(users, before.assigneeId())
+                    + " → " + login(users, ticket.getAssigneeId()));
+        }
+        if (!Objects.equals(before.epicId(), ticket.getEpicId())) {
+            addSystemComment(actor, ticket, "Epic: " + epicKey(project, before.epicId())
+                    + " → " + epicKey(project, ticket.getEpicId()));
+        }
+        if (!Objects.equals(before.sprintId(), ticket.getSprintId())) {
+            addSystemComment(actor, ticket, ticket.getSprintId() == null
+                    ? "Moved to backlog"
+                    : "Moved to sprint \"" + sprintService.findRef(ticket.getSprintId()).orElseThrow().name() + "\"");
+        }
+    }
+
+    private void addSystemComment(Actor actor, TicketEntity ticket, String body) {
+        comments.save(new CommentEntity(ticket.getId(), actor.userId(), CommentKind.SYSTEM, body, clock.instant()));
+    }
+
+    private static String login(Map<Long, UserRef> users, Long userId) {
+        return userId == null ? NONE : users.get(userId).login();
+    }
+
+    private String epicKey(ProjectRef project, Long epicId) {
+        return epicId == null ? NONE : key(project, tickets.findById(epicId).orElseThrow());
+    }
+
+    private static String key(ProjectRef project, TicketEntity ticket) {
+        return project.key() + "-" + ticket.getNumber();
+    }
+
+    /** Summaries of tickets of one project, with assignees and epics loaded in one query each. */
+    private List<TicketSummary> toSummaries(ProjectRef project, List<TicketEntity> page) {
+        Map<Long, UserRef> users = userService.findRefs(
+                page.stream().map(TicketEntity::getAssigneeId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Map<Long, EpicRef> epics = tickets.findAllById(
+                        page.stream().map(TicketEntity::getEpicId).filter(Objects::nonNull).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(TicketEntity::getId, epic -> new EpicRef(key(project, epic), epic.getTitle())));
+        return page.stream()
+                .map(ticket -> new TicketSummary(key(project, ticket), ticket.getType(), ticket.getTitle(),
+                        ticket.getStatus(), ticket.getPriority(), users.get(ticket.getAssigneeId()),
+                        epics.get(ticket.getEpicId()), ticket.getSprintId(), ticket.getSortOrder(), ticket.getVersion(),
+                        ticket.getUpdatedAt()))
+                .toList();
+    }
+
+    private TicketDetail toDetail(ProjectRef project, TicketEntity ticket) {
+        // flush so that the version and the counts reflect the changes of this transaction
+        tickets.flush();
+        TicketSummary summary = toSummaries(project, List.of(ticket)).getFirst();
+        UserRef reporter = userService.findRefs(List.of(ticket.getReporterId())).get(ticket.getReporterId());
+        Progress progress = ticket.getType() != TicketType.EPIC ? null : new Progress(
+                tickets.countByEpicIdAndStatus(ticket.getId(), TicketStatus.DONE), tickets.countByEpicId(ticket.getId()));
+        return new TicketDetail(summary.key(), summary.type(), summary.title(), summary.status(), summary.priority(),
+                summary.assignee(), summary.epic(), summary.sprintId(), summary.sortOrder(), summary.version(),
+                summary.updatedAt(), ticket.getDescription(), reporter, ticket.getCreatedAt(),
+                comments.countByTicketId(ticket.getId()), progress);
+    }
+
+    /** The values whose changes are logged as system comments. */
+    private record Snapshot(TicketStatus status, Long assigneeId, Long epicId, Long sprintId) {
+
+        static Snapshot of(TicketEntity ticket) {
+            return new Snapshot(ticket.getStatus(), ticket.getAssigneeId(), ticket.getEpicId(), ticket.getSprintId());
+        }
+    }
+}

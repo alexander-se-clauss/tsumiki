@@ -11,6 +11,7 @@ import dev.tsumiki.user.UserView;
 import java.time.Clock;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ public class ProjectService {
     private final ProjectRepository projects;
     private final ProjectMemberRepository members;
     private final UserService userService;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     /** The projects the actor is a member of; all projects for admins. */
@@ -103,10 +105,14 @@ public class ProjectService {
         }
     }
 
-    /** Removes a membership; does nothing if the user is not a member. */
+    /**
+     * Removes a membership; does nothing if the user is not a member. Listeners of
+     * {@link MemberRemovingEvent} can veto it (409 while the user has assigned tickets).
+     */
     @Transactional
     public void removeMember(Actor actor, String key, long userId) {
         ProjectEntity project = visibleProject(actor, key);
+        events.publishEvent(new MemberRemovingEvent(project.getId(), userId));
         members.deleteById(new ProjectMemberId(project.getId(), userId));
     }
 
@@ -125,6 +131,20 @@ public class ProjectService {
                 .flatMap(project -> userService.findById(userId))
                 .map(UserView::active)
                 .orElse(false);
+    }
+
+    /** For other features: the reference of a project they already store the id of. */
+    @Transactional(readOnly = true)
+    public ProjectRef ref(long projectId) {
+        ProjectEntity project = projects.findById(projectId)
+                .orElseThrow(() -> new NotFoundException("Project " + projectId + " not found"));
+        return new ProjectRef(project.getId(), project.getKey());
+    }
+
+    /** For the ticket feature: the next ticket number of the project; joins the caller's transaction. */
+    @Transactional
+    public int nextTicketNumber(long projectId) {
+        return projects.incrementTicketCounter(projectId);
     }
 
     private ProjectEntity visibleProject(Actor actor, String key) {

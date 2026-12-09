@@ -16,7 +16,7 @@ Complete the backend: comments, the epics listing and the full sprint lifecycle.
    - create (`PLANNED`), update (not `CLOSED`), list with state filter and the specified ordering, delete (`PLANNED` only; tickets return to the backlog, appended to the end, with a system comment).
    - **start**: `PLANNED` → `ACTIVE`, `startDate` defaults to today (via `Clock`), 409 if another sprint is active.
    - **complete**: `ACTIVE` → `CLOSED`, `endDate` defaults to today. Tickets with status other than `DONE` move to `moveOpenTo` (`"BACKLOG"` or a `PLANNED` sprint of the same project, else 400/409) and receive system comments; `DONE` tickets stay.
-   The sprint service uses the public `TicketService` for ticket changes (add the needed bulk method there instead of reaching into the ticket repository).
+   `ticket` already depends on `sprint`, so the sprint service must not call `TicketService`: it publishes synchronous events (for example sprint completing/deleting) that `TicketService` handles in the same transaction (see `docs/architecture.md`, as `MemberRemovingEvent` in step 5).
 4. Controllers in `web`: `CommentController`, `SprintController`, epics endpoint in the project/ticket controller as appropriate.
 
 ## Tests

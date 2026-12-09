@@ -17,7 +17,7 @@ Agents (REST / MCP) ──┘     web | mcp
 |---|---|
 | Backend | Java 21, Spring Boot 4.x (latest stable), Spring MVC, Spring Data JPA, Spring Security, Bean Validation, Lombok |
 | Database | PostgreSQL, Flyway migrations |
-| API docs | springdoc-openapi (`/v3/api-docs`) |
+| API docs | springdoc-openapi (`/v3/api-docs`), snapshot committed as `docs/spec/openapi.json`; nullable view/command fields carry JSpecify `@Nullable` (comes with Spring) |
 | MCP | Official MCP Java SDK or Spring AI MCP server starter (decide in step 7), Streamable HTTP transport |
 | Backend tests | JUnit 5, Testcontainers (PostgreSQL), ArchUnit |
 | Frontend | React, TypeScript (strict, 6.0 until typescript-eslint supports 7), Vite, MUI + MUI icons, Redux Toolkit with RTK Query, React Router |
@@ -59,6 +59,7 @@ mcp/       MCP adapter (optional, switch: tsumiki.mcp.enabled)
 
 - **Services** are the only public API of a feature. They take an `Actor` (id, login, type, admin) as first parameter, perform authorization (project membership), run in a transaction and return immutable **view records**. Input comes as **command records**.
 - **Entities and repositories are package-private** to their feature. Cross-feature access goes through the other feature's public service.
+- **Feature dependencies point one way**: `ticket` → `project`, `sprint`, `user`; `project` → `user`. No service cycles. Where a feature must react to another one's change (for example "a member with assigned tickets cannot be removed", "completing a sprint moves its open tickets"), the lower feature publishes a synchronous Spring application event (`MemberRemovingEvent`, ...) inside its transaction and the higher feature handles it with `@EventListener`; a listener may veto by throwing (for example `ConflictException`).
 - Entities reference other rows **by id only** (`Long projectId`, `Long epicId`, ...), no JPA associations. Shared enums needed below the features (`UserType`) live in `common`.
 - `web` and `mcp` are **adapters**: they translate HTTP/MCP into service calls and must not touch entities or repositories.
 - **`mcp` is isolated and replaceable**: nothing outside `mcp` may depend on it, it only uses public services, views and commands, and it is switched off with `tsumiki.mcp.enabled=false`. Another adapter (for example a CLI) could be added the same way.
@@ -109,7 +110,7 @@ frontend/src/
 
 - **Server state only in RTK Query.** Redux slices hold UI state only (filters, selected sprint, dialogs).
 - Cache invalidation by tags (`Project`, `Ticket`, `Comment`, `Sprint`, `User`). Lists poll every 15 seconds while visible (`pollingInterval`) so humans see agent changes without websockets.
-- API types come from the OpenAPI document (`@rtk-query/codegen-openapi` preferred; fallback: `openapi-typescript` types with hand-written endpoints). Decide in step 8, keep it in one place.
+- API types come from the committed OpenAPI document `docs/spec/openapi.json` (`@rtk-query/codegen-openapi` preferred; fallback: `openapi-typescript` types with hand-written endpoints). Decide in step 8, keep it in one place.
 - Styling with MUI components and the `sx` prop, one theme in `app/theme.ts`. No custom CSS framework.
 - Dev: Vite on :5173 proxies `/api` and `/mcp` to :8080. Prod: the SPA is served by Spring Boot; non-`/api`, non-`/mcp` paths forward to `index.html`.
 

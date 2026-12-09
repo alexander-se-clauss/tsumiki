@@ -11,7 +11,10 @@ import java.time.Clock;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -56,6 +59,14 @@ public class UserService {
                 .sorted(Comparator.comparing(UserEntity::getLogin, String.CASE_INSENSITIVE_ORDER))
                 .map(UserService::toView)
                 .toList();
+    }
+
+    /** References of the users with these ids, by id, loaded in one query; unknown ids are skipped. */
+    @Transactional(readOnly = true)
+    public Map<Long, UserRef> findRefs(Collection<Long> ids) {
+        return users.findAllById(ids).stream()
+                .map(user -> new UserRef(user.getId(), user.getLogin(), user.getName(), user.getType()))
+                .collect(Collectors.toMap(UserRef::id, Function.identity()));
     }
 
     @Transactional

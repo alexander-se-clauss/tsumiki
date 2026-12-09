@@ -13,6 +13,7 @@
 
 - Java 21. Use records for views, commands and request DTOs.
 - Lombok to cut boilerplate in classes: `@RequiredArgsConstructor` for injection, `@Getter`/`@Setter` and `@NoArgsConstructor(access = PROTECTED)` on entities, `@Slf4j` for logging. No `@Data`, `@EqualsAndHashCode` or `@ToString` on entities (lazy loading, identity). No `@SneakyThrows`, no `val`/`var`.
+- Mark fields of views and commands that can be `null` with JSpecify `@Nullable`; the OpenAPI document shows them as nullable.
 - Constructor injection only. No field injection.
 - Package-private by default; only services, views and commands are public.
 - Transactions on service methods (`@Transactional`, `readOnly = true` for queries).

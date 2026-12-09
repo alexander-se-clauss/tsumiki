@@ -1,12 +1,12 @@
 # REST API
 
-Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization: Bearer tsk_...`. The OpenAPI document is served at `/v3/api-docs` and must match this file.
+Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization: Bearer tsk_...`. The OpenAPI document is served at `/v3/api-docs`, must match this file, and is committed as `docs/spec/openapi.json` (a test keeps both equal).
 
 ## Conventions
 
 - Enums are upper-case strings: `TicketType` (`EPIC|TASK|BUG`), `Status` (`BACKLOG|DRAFT|ANALYSIS|IN_PROGRESS|REVIEW|DONE`), `Priority` (`LOW|MEDIUM|HIGH|URGENT`), `SprintState` (`PLANNED|ACTIVE|CLOSED`), `UserType` (`HUMAN|AGENT`).
 - `PATCH` is a partial update: absent field = unchanged, `null` = clear (where clearing is allowed).
-- Errors: `application/problem+json` (`type`, `title`, `status`, `detail`), validation errors add `errors: { field: message }`.
+- Errors: `application/problem+json` (`type`, `title`, `status`, `detail`), validation errors add `errors: { field: message }`. A reference in a request body that is unknown, belongs to another project or breaks a rule (for example `epicKey`, `sprintId`, `assigneeId`, `afterKey`) is a validation error (400 with `errors.<field>`); an unknown or invisible resource in the path is 404.
 
 | Status | Meaning |
 |---|---|
@@ -16,7 +16,7 @@ Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization
 | 404 | Not found, or not visible to the caller |
 | 409 | Conflict: stale `version`, duplicate key/login, invalid state transition |
 
-- Pages: `{ "items": [...], "page": 0, "size": 50, "total": 123 }`, query params `page` (0-based) and `size` (default 50, max 200).
+- Pages: `{ "items": [...], "page": 0, "size": 50, "total": 123 }`, query params `page` (0-based) and `size` (default 50, max 200; larger: 400).
 - Ticket keys look like `APP-42` and are globally unique.
 
 ## Views
@@ -105,20 +105,28 @@ Passwords have 8 to 72 bytes (BCrypt limit). Logins are unique ignoring case (40
 | `GET /api/tickets/next` | Next ticket for the caller (agent helper). 204 if none. |
 | `GET /api/projects/{key}/epics` | Epics with progress: `TicketDetail`s of type `EPIC` (without description), sorted by `sortOrder`. |
 
-**List filters** (all optional, combined with AND): `type`, `status` (repeatable), `assignee` (user id, `me` or `none`), `epic` (ticket key or `none`), `sprint` (sprint id, `backlog` or `active`), `q` (case-insensitive substring in title or description), `sort` (`order` default = `sortOrder` asc, `updated` = `updatedAt` desc, `priority`), `page`, `size`.
+**List filters** (all optional, combined with AND): `type`, `status` (repeatable), `assignee` (user id, `me` or `none`), `epic` (ticket key or `none`), `sprint` (sprint id, `backlog` or `active`), `q` (case-insensitive substring in title or description), `sort` (`order` default = `sortOrder` asc, `updated` = `updatedAt` desc, `priority` = urgent first, then `sortOrder`), `page`, `size`. An unknown `epic` key or `sprint=active` without an active sprint matches nothing.
 
-**Create body**: `{ type, title, description?, status?, priority?, assigneeId?, epicKey?, sprintId? }`. Defaults: status `BACKLOG`, priority `MEDIUM`, no assignee. The caller is the reporter.
+**Create body**: `{ type, title, description?, status?, priority?, assigneeId?, epicKey?, sprintId? }`. Defaults: status `BACKLOG`, priority `MEDIUM`, no assignee. The caller is the reporter. The ticket is appended to the end of its context (backlog or sprint).
 
 **Patch body**: `{ title?, description?, status?, priority?, assigneeId?, epicKey?, sprintId?, version? }`. `assigneeId`, `epicKey` and `sprintId` accept `null` to clear. Changing `sprintId` through patch appends the ticket to the end of the target context. If `version` is given and differs from the stored one: 409.
 
 **Move body**: `{ sprintId, status?, afterKey? }`
 - `sprintId` is required: a sprint id, or `null` for the backlog.
 - `status` optional: set the status in the same call (board lanes).
-- `afterKey` optional: place the ticket directly after this ticket in the target context. Absent or `null` places it at the top.
+- `afterKey` optional: place the ticket directly after this ticket in the target context (400 if it is not there). Absent or `null` places it at the top.
+- The new `sortOrder` is the midpoint between `afterKey` and the following ticket (`afterKey` + 1000 at the end, first − 1000 at the top). If the gap falls below `1e-6`, the context is renumbered in steps of 1000 first.
 
 **Next**: `GET /api/tickets/next?project=APP&status=ANALYSIS&status=IN_PROGRESS` returns the first ticket assigned to the caller (optionally restricted to a project and statuses; default statuses: all except `BACKLOG` and `DONE`), ordered by priority (urgent first), then `sortOrder`. Returns `TicketDetail`.
 
-**System comments**: the service appends a `SYSTEM` comment authored by the actor when status, assignee, epic or sprint change, for example `Status: ANALYSIS → IN_PROGRESS`, `Assignee: alex → claude-code`, `Moved to sprint "Sprint 3"`, `Moved to backlog`.
+**System comments**: the service appends one `SYSTEM` comment authored by the actor per real change of status, assignee, epic or sprint (through patch or move), with exactly these texts:
+
+| Change | Text |
+|---|---|
+| Status | `Status: ANALYSIS → IN_PROGRESS` |
+| Assignee (logins, `none` when unset) | `Assignee: none → claude-code`, `Assignee: alex → claude-code`, `Assignee: alex → none` |
+| Epic (keys, `none` when unset) | `Epic: none → APP-7`, `Epic: APP-7 → APP-9`, `Epic: APP-7 → none` |
+| Sprint | `Moved to sprint "Sprint 3"`, `Moved to backlog` |
 
 ## Comments
 

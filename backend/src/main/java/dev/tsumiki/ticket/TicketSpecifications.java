@@ -1,0 +1,62 @@
+package dev.tsumiki.ticket;
+
+import java.util.List;
+import org.springframework.data.jpa.domain.Specification;
+
+/** Filters for ticket queries. Factories for optional filters return {@code null} when the filter is not set. */
+final class TicketSpecifications {
+
+    private TicketSpecifications() {
+    }
+
+    static Specification<TicketEntity> inProject(long projectId) {
+        return (root, query, cb) -> cb.equal(root.get("projectId"), projectId);
+    }
+
+    static Specification<TicketEntity> ofType(TicketType type) {
+        return type == null ? null : (root, query, cb) -> cb.equal(root.get("type"), type);
+    }
+
+    static Specification<TicketEntity> withStatus(List<TicketStatus> statuses) {
+        return statuses == null || statuses.isEmpty() ? null : (root, query, cb) -> root.get("status").in(statuses);
+    }
+
+    static Specification<TicketEntity> assignedTo(long userId) {
+        return (root, query, cb) -> cb.equal(root.get("assigneeId"), userId);
+    }
+
+    static Specification<TicketEntity> unassigned() {
+        return (root, query, cb) -> cb.isNull(root.get("assigneeId"));
+    }
+
+    static Specification<TicketEntity> inEpic(long epicId) {
+        return (root, query, cb) -> cb.equal(root.get("epicId"), epicId);
+    }
+
+    static Specification<TicketEntity> withoutEpic() {
+        return (root, query, cb) -> cb.isNull(root.get("epicId"));
+    }
+
+    /** In the sprint, or in the backlog if {@code sprintId} is null. */
+    static Specification<TicketEntity> inSprint(Long sprintId) {
+        return sprintId == null
+                ? (root, query, cb) -> cb.isNull(root.get("sprintId"))
+                : (root, query, cb) -> cb.equal(root.get("sprintId"), sprintId);
+    }
+
+    /** Case-insensitive substring of title or description; {@code %} and {@code _} match literally. */
+    static Specification<TicketEntity> containing(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String pattern = "%" + text.toLowerCase()
+                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return (root, query, cb) -> cb.or(
+                cb.like(cb.lower(root.get("title")), pattern, '\\'),
+                cb.like(cb.lower(root.get("description")), pattern, '\\'));
+    }
+
+    static Specification<TicketEntity> nothing() {
+        return (root, query, cb) -> cb.disjunction();
+    }
+}

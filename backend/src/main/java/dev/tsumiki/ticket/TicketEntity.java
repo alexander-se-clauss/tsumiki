@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Formula;
 
 @Entity
 @Table(name = "ticket")
@@ -65,6 +66,11 @@ class TicketEntity {
 
     @Column(name = "sort_order", nullable = false)
     private double sortOrder;
+
+    /** Read-only sort key for "priority" ordering: URGENT first. */
+    @Formula("case priority when 'URGENT' then 0 when 'HIGH' then 1 when 'MEDIUM' then 2 else 3 end")
+    @Setter(AccessLevel.NONE)
+    private int priorityRank;
 
     @Version
     @Column(name = "version", nullable = false)
