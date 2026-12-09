@@ -15,7 +15,7 @@ claude mcp add --transport http tsumiki http://localhost:8080/mcp \
 
 ## Tools
 
-Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are always addressed by key (`APP-42`), users by login. Results are JSON text matching the REST views (`ProjectView`, `TicketSummary`, `TicketDetail`, `CommentView`, `SprintView`); descriptions and comments stay Markdown. `TicketWithComments` is `{"ticket": TicketDetail, "comments": CommentView[]}` with the comments oldest first. Errors are returned as tool errors with the problem `detail` of the REST API as message (for example "Project APP not found", "title must not be blank"); an unknown login gives "User x not found".
+Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are always addressed by key (`APP-42`), users by login. Results are JSON text matching the REST views (`ProjectView`, `TicketSummary`, `TicketDetail`, `CommentView`, `SprintView`); descriptions and comments stay Markdown. `TicketWithComments` is `{"ticket": TicketDetail, "comments": CommentView[]}` with the comments oldest first. Errors are returned as tool errors with the problem `detail` of the REST API as message (for example "Project APP not found", "title must not be blank"); an unknown login gives "User x not found". Descriptions and comments have the same 200,000 character limit as in the REST API.
 
 | Tool | Parameters | Result |
 |---|---|---|

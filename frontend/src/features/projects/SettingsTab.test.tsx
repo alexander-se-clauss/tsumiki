@@ -1,4 +1,4 @@
-import { screen, waitForElementToBeRemoved, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
 import { describe, expect, it } from 'vitest'
@@ -63,7 +63,7 @@ describe('project settings', () => {
     expect(within(list).getByText('claude-code')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Remove bob' }))
-    await waitForElementToBeRemoved(() => within(list).queryByText('bob'))
+    await waitFor(() => expect(within(list).queryByText('bob')).not.toBeInTheDocument())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

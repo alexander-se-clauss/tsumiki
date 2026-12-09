@@ -160,6 +160,7 @@ function CreateTokenForm({
           helperText={fieldError ?? 'For example the machine or agent that uses it.'}
           size="small"
           sx={{ flexGrow: 1 }}
+          autoFocus
         />
         <Box>
           <Button type="submit" variant="outlined" disabled={!name.trim()} loading={isLoading}>

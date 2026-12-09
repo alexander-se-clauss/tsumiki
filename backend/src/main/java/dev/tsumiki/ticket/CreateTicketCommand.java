@@ -1,5 +1,7 @@
 package dev.tsumiki.ticket;
 
+import static dev.tsumiki.common.Limits.MARKDOWN_MAX;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,7 +10,7 @@ import jakarta.validation.constraints.Size;
 public record CreateTicketCommand(
         @NotNull TicketType type,
         @NotBlank @Size(max = 200) String title,
-        String description,
+        @Size(max = MARKDOWN_MAX) String description,
         TicketStatus status,
         Priority priority,
         Long assigneeId,

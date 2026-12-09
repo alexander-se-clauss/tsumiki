@@ -5,10 +5,12 @@ import { useLoginMutation } from '../../api/api'
 import { baseApi } from '../../api/baseApi'
 import { useAppDispatch } from '../../app/hooks'
 import { ErrorAlert } from '../../components/ErrorAlert'
+import { useDocumentTitle } from '../../components/useDocumentTitle'
 
 type LocationState = { from?: Location } | null
 
 export function LoginPage() {
+  useDocumentTitle('Sign in')
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [doLogin, { error, isLoading }] = useLoginMutation()

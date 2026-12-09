@@ -3,12 +3,12 @@ import { useAppDispatch } from '../../app/hooks'
 import { applyMove, boardQuery, type BoardMove } from './board'
 
 /** Moves a card on the board: the cached board changes at once and is rolled back if the server
- * refuses the move. Resolves to whether the move succeeded. */
+ * refuses the move. Resolves to the error if the move failed. */
 export function useBoardMove(projectKey: string) {
   const dispatch = useAppDispatch()
   const [moveTicket] = useMoveTicketMutation()
 
-  return async function move(boardMove: BoardMove): Promise<boolean> {
+  return async function move(boardMove: BoardMove) {
     const { ticketKey, sprintId, status, afterKey } = boardMove
     const patch = dispatch(
       generatedApi.util.updateQueryData('listTickets', boardQuery(projectKey), (page) =>
@@ -22,6 +22,6 @@ export function useBoardMove(projectKey: string) {
     if (result.error) {
       patch.undo()
     }
-    return !result.error
+    return result.error
   }
 }

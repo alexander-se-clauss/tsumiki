@@ -1,12 +1,14 @@
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: tsumiki
       POSTGRES_USER: tsumiki
-      POSTGRES_PASSWORD: tsumiki
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tsumiki}
+    # published on localhost only, for local development against the database
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -17,17 +19,22 @@ services:
 
   app:
     build: .
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/tsumiki
       SPRING_DATASOURCE_USERNAME: tsumiki
-      SPRING_DATASOURCE_PASSWORD: tsumiki
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-tsumiki}
       TSUMIKI_ADMIN_LOGIN: ${TSUMIKI_ADMIN_LOGIN:-admin}
       TSUMIKI_ADMIN_PASSWORD: ${TSUMIKI_ADMIN_PASSWORD:-change-me}
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: ${SERVER_SERVLET_SESSION_COOKIE_SECURE:-false}
+      TSUMIKI_MCP_ENABLED: ${TSUMIKI_MCP_ENABLED:-true}
     ports:
-      - "8080:8080"
+      - "${TSUMIKI_PORT:-8080}:8080"
+    # Spring Boot shuts down gracefully within 30 s; give it that time before SIGKILL
+    stop_grace_period: 40s
 
 volumes:
   db-data:

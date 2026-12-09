@@ -16,6 +16,7 @@ Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization
 | 404 | Not found, or not visible to the caller |
 | 409 | Conflict: stale `version`, duplicate key/login, invalid state transition |
 
+- Markdown texts (ticket and project `description`, sprint `goal`, comment `body`) have at most 200,000 characters (400 with `errors.<field>`).
 - Pages: `{ "items": [...], "page": 0, "size": 50, "total": 123 }`, query params `page` (0-based) and `size` (default 50, max 200; larger: 400).
 - Ticket keys look like `APP-42` and are globally unique.
 

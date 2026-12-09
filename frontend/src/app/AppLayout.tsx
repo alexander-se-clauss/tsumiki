@@ -1,5 +1,6 @@
 import AccountCircle from '@mui/icons-material/AccountCircle'
 import {
+  Alert,
   AppBar,
   Box,
   Container,
@@ -15,10 +16,12 @@ import { useState } from 'react'
 import { Link as RouterLink, Outlet, useMatch, useNavigate } from 'react-router'
 import { listPolling, useListProjectsQuery, useLogoutMutation, useMeQuery } from '../api/api'
 import { baseApi } from '../api/baseApi'
+import { useOnline } from '../components/useOnline'
 import { ChangePasswordDialog } from '../features/auth/ChangePasswordDialog'
 import { useAppDispatch } from './hooks'
 
 export function AppLayout() {
+  const online = useOnline()
   return (
     <>
       <AppBar position="sticky">
@@ -37,6 +40,11 @@ export function AppLayout() {
           <UserMenu />
         </Toolbar>
       </AppBar>
+      {!online && (
+        <Alert severity="warning" sx={{ borderRadius: 0 }}>
+          You are offline. Changes cannot be saved until the connection is back.
+        </Alert>
+      )}
       <Container maxWidth="lg" component="main" sx={{ py: 4 }}>
         <Outlet />
       </Container>
