@@ -13,9 +13,12 @@ import dev.tsumiki.common.UserType;
 import dev.tsumiki.common.ValidationException;
 import dev.tsumiki.project.ProjectService;
 import dev.tsumiki.sprint.SprintState;
+import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +40,9 @@ class TicketServiceTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    EntityManagerFactory entityManagerFactory;
 
     long projectId;
     long aliceId;
@@ -276,6 +282,49 @@ class TicketServiceTest {
         assertThat(ticketService.next(claude, "APP", List.of(TicketStatus.ANALYSIS)).orElseThrow().key())
                 .isEqualTo("APP-1");
         assertThat(ticketService.next(alice, null, null)).isEmpty();
+    }
+
+    @Test
+    void listsEpicsInOrderWithProgressAndWithoutDescription() {
+        long second = data.ticket(projectId, TicketType.EPIC, aliceId);
+        long first = data.ticket(projectId, TicketType.EPIC, aliceId);
+        jdbc.sql("update ticket set sort_order = 1, description = 'Long text' where id = ?").param(first).update();
+        long done = data.ticket(projectId, TicketType.TASK, aliceId, first, null);
+        data.ticket(projectId, TicketType.BUG, aliceId, first, null);
+        jdbc.sql("update ticket set status = 'DONE' where id = ?").param(done).update();
+        data.comment(first, aliceId);
+
+        List<TicketDetail> epics = ticketService.epics(alice, "APP");
+
+        assertThat(epics).extracting(TicketDetail::key)
+                .containsExactly("APP-" + number(first), "APP-" + number(second));
+        assertThat(epics).extracting(TicketDetail::progress).containsExactly(new Progress(1, 2), new Progress(0, 0));
+        assertThat(epics.getFirst().description()).isEmpty();
+        assertThat(epics.getFirst().commentCount()).isEqualTo(1);
+    }
+
+    @Test
+    void listsEpicsWithAFixedNumberOfQueries() {
+        long epic = data.ticket(projectId, TicketType.EPIC, aliceId);
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            statistics.clear();
+            ticketService.epics(alice, "APP");
+            long oneEpic = statistics.getPrepareStatementCount();
+            for (int i = 0; i < 3; i++) {
+                long other = data.ticket(projectId, TicketType.EPIC, claudeId);
+                data.ticket(projectId, TicketType.TASK, aliceId, other, null);
+                data.comment(other, claudeId);
+            }
+            data.ticket(projectId, TicketType.TASK, aliceId, epic, null);
+
+            statistics.clear();
+            assertThat(ticketService.epics(alice, "APP")).hasSize(4);
+            assertThat(statistics.getPrepareStatementCount()).isEqualTo(oneEpic);
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
     }
 
     @Test

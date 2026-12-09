@@ -103,7 +103,7 @@ Passwords have 8 to 72 bytes (BCrypt limit). Logins are unique ignoring case (40
 | `POST /api/tickets/{ticketKey}/move` | Planning and board drag and drop. Returns `TicketDetail`. |
 | `DELETE /api/tickets/{ticketKey}` | Delete ticket with its comments. 204. |
 | `GET /api/tickets/next` | Next ticket for the caller (agent helper). 204 if none. |
-| `GET /api/projects/{key}/epics` | Epics with progress: `TicketDetail`s of type `EPIC` (without description), sorted by `sortOrder`. |
+| `GET /api/projects/{key}/epics` | Epics with progress: `TicketDetail`s of type `EPIC` with an empty `description` (`""`), sorted by `sortOrder`. Epics without tickets have `progress` `{done: 0, total: 0}`. |
 
 **List filters** (all optional, combined with AND): `type`, `status` (repeatable), `assignee` (user id, `me` or `none`), `epic` (ticket key or `none`), `sprint` (sprint id, `backlog` or `active`), `q` (case-insensitive substring in title or description), `sort` (`order` default = `sortOrder` asc, `updated` = `updatedAt` desc, `priority` = urgent first, then `sortOrder`), `page`, `size`. An unknown `epic` key or `sprint=active` without an active sprint matches nothing.
 
@@ -128,6 +128,8 @@ Passwords have 8 to 72 bytes (BCrypt limit). Logins are unique ignoring case (40
 | Epic (keys, `none` when unset) | `Epic: none → APP-7`, `Epic: APP-7 → APP-9`, `Epic: APP-7 → none` |
 | Sprint | `Moved to sprint "Sprint 3"`, `Moved to backlog` |
 
+Completing or deleting a sprint moves tickets in the same way (see Sprints) and logs the same sprint texts.
+
 ## Comments
 
 | Method and path | Description |
@@ -137,16 +139,21 @@ Passwords have 8 to 72 bytes (BCrypt limit). Logins are unique ignoring case (40
 | `PATCH /api/comments/{id}` `{body}` | Edit own `USER` comment. |
 | `DELETE /api/comments/{id}` | Delete own `USER` comment (admin: any `USER` comment). 204. |
 
+`body` must not be blank (400). Editing someone else's comment, deleting it as a non-admin, and editing or deleting a `SYSTEM` comment: 403.
+
 ## Sprints
 
 | Method and path | Description |
 |---|---|
 | `GET /api/projects/{key}/sprints?state=` | List `SprintView`s (optionally filtered by state). Order: active first, then planned by start date, then closed (newest first). |
 | `POST /api/projects/{key}/sprints` `{name, goal?, startDate?, endDate?}` | Create in state `PLANNED`. |
-| `PATCH /api/sprints/{id}` `{name?, goal?, startDate?, endDate?}` | Update (not for `CLOSED`). |
-| `POST /api/sprints/{id}/start` | `PLANNED` → `ACTIVE`; `startDate` defaults to today. 409 if another sprint is active. |
-| `POST /api/sprints/{id}/complete` `{moveOpenTo}` | `ACTIVE` → `CLOSED`. Tickets with status other than `DONE` move to `moveOpenTo`: `"BACKLOG"` or the id of a `PLANNED` sprint. `DONE` tickets stay in the closed sprint. `endDate` defaults to today. |
-| `DELETE /api/sprints/{id}` | Only `PLANNED`. Its tickets return to the backlog. 204. |
+| `PATCH /api/sprints/{id}` `{name?, goal?, startDate?, endDate?}` | Update (not for `CLOSED`: 409). Absent or `null` `name`/`goal` stay unchanged, `""` clears the goal; `null` clears a date. |
+| `POST /api/sprints/{id}/start` | `PLANNED` → `ACTIVE`; a missing `startDate` is set to today, a planned one is kept. 409 if another sprint is active. |
+| `POST /api/sprints/{id}/complete` `{moveOpenTo}` | `ACTIVE` → `CLOSED`. Tickets with status other than `DONE` move to `moveOpenTo` (required string): `"BACKLOG"` or the id of a `PLANNED` sprint of the same project (`"7"`; a JSON number is accepted too), anything else is 400 (`errors.moveOpenTo`). They are appended to the end of the target in their order, each with a system comment. `DONE` tickets stay in the closed sprint. A missing `endDate` is set to today. |
+| `DELETE /api/sprints/{id}` | Only `PLANNED`. Its tickets return to the end of the backlog, each with the system comment `Moved to backlog`. 204. |
+
+- `POST` answers 201. A state transition from the wrong state (start a sprint that is not `PLANNED`, complete one that is not `ACTIVE`, delete one that is not `PLANNED`) is 409.
+- `endDate` before `startDate` in create or update: 400 (`errors.endDate`). If the date set to today by start or complete would be on the wrong side of the planned other date: 409.
 
 ## Health
 
