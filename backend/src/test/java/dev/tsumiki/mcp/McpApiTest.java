@@ -169,6 +169,13 @@ class McpApiTest {
     }
 
     @Test
+    void sendsTheAgentWorkflowAsServerInstructions() {
+        try (McpSyncClient client = client(botToken)) {
+            assertThat(client.getServerInstructions()).contains("next_ticket", "REVIEW");
+        }
+    }
+
+    @Test
     void nonMemberGetsNotFoundErrors() {
         data.ticket(projectId, TicketType.TASK, aliceId);
         try (McpSyncClient client = client(tokenService.create(SYSTEM, outsiderId, "test").token())) {

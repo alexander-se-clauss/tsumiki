@@ -40,25 +40,13 @@ Check it with `claude mcp list`, or in a session with `/mcp`. Keep the token out
 
 ## 3. Tell the agent how to work
 
-Copy this into the consuming project's `AGENTS.md` or `CLAUDE.md` and replace `APP` with the project key:
+The workflow comes from the server: when a client connects to `/mcp`, Tsumiki sends it as MCP server instructions, and Claude Code adds them to the model's context. Nothing needs to be copied into the repository. The text is [backend/src/main/resources/mcp/instructions.md](../backend/src/main/resources/mcp/instructions.md); it names no project or user.
+
+Per-project details belong in the project description (`list_projects`), which the instructions tell the agent to read: conventions, checks, and the reviewer who gets tickets reported by agents. In the consuming repository's `AGENTS.md` or `CLAUDE.md`, add only what is specific to that repository:
 
 ```markdown
 ## Ticket tracker (Tsumiki)
 
 Work is tracked in Tsumiki, project `APP`, through the `tsumiki` MCP tools.
-
-1. Take the next ticket with `next_ticket` (project `APP`). If there is none, stop and say so.
-2. Read the whole ticket: description and all comments. `next_ticket` and `get_ticket` return both.
-   If it belongs to an epic, read the epic too.
-3. Set the status to `ANALYSIS` while you analyse. Record findings, open questions and your plan
-   with `add_comment` (Markdown). If something is unclear, ask in a comment, assign the ticket back
-   to the reporter with `assign_ticket` and stop.
-4. Set the status to `IN_PROGRESS` when you start implementing.
-5. When you are done, comment what you changed and how it was tested, then set the status to `REVIEW`
-   and assign the ticket to the reporter. If the reporter is yourself or another agent, assign it to
-   the reviewer named in the project description (`list_projects`).
-6. Never set a ticket to `DONE`. Humans do that after review.
-7. Reference the ticket key in every commit message, e.g. `APP-42 Add login form`.
-8. Create new tickets with `create_ticket` for follow-up work you find, instead of widening the scope.
-   Structure the description as Goal / Context / Tasks / Tests / Acceptance criteria / Out of scope.
+Run these checks before handing a ticket off to REVIEW: `npm run lint && npm test`.
 ```

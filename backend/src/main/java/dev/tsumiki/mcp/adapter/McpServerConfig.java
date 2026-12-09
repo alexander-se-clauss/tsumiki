@@ -1,5 +1,7 @@
 package dev.tsumiki.mcp.adapter;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import dev.tsumiki.common.Actor;
 import dev.tsumiki.mcp.Arguments;
 import dev.tsumiki.mcp.McpParam;
@@ -19,21 +21,25 @@ import io.modelcontextprotocol.spec.McpSchema;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Validator;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
 import org.springframework.security.core.Authentication;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Wires the tools of {@link TsumikiTools} into the MCP Java SDK: a stateless Streamable HTTP
  * servlet at {@code /mcp}. The security filter chain authenticates every request (bearer token),
- * the authenticated {@link Actor} travels to the tools in the transport context. The only place
- * that uses the SDK; switched off with {@code tsumiki.mcp.enabled=false}.
+ * the authenticated {@link Actor} travels to the tools in the transport context. The agent workflow
+ * in {@code mcp/instructions.md} is sent to clients as server instructions. The only place that uses
+ * the SDK; switched off with {@code tsumiki.mcp.enabled=false}.
  */
 @Configuration
 @ConditionalOnBooleanProperty(name = "tsumiki.mcp.enabled", matchIfMissing = true)
@@ -66,9 +72,10 @@ class McpServerConfig {
 
     @Bean
     McpStatelessSyncServer mcpServer(HttpServletStatelessServerTransport transport, TsumikiTools tools,
-            JsonMapper jsonMapper) {
+            JsonMapper jsonMapper, @Value("classpath:mcp/instructions.md") Resource instructions) throws IOException {
         return McpServer.sync(transport)
                 .serverInfo("tsumiki", "1.0")
+                .instructions(instructions.getContentAsString(UTF_8))
                 .capabilities(McpSchema.ServerCapabilities.builder().tools(false).build())
                 .tools(tools.tools().stream().map(tool -> specification(tool, jsonMapper)).toList())
                 .build();
