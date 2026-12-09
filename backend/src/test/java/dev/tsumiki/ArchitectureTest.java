@@ -36,6 +36,11 @@ class ArchitectureTest {
             .allowEmptyShould(true);
 
     @ArchTest
+    static final ArchRule onlyTheMcpAdapterUsesTheMcpSdk = noClasses()
+            .that().resideOutsideOfPackage("dev.tsumiki.mcp.adapter..")
+            .should().dependOnClassesThat().resideInAPackage("io.modelcontextprotocol..");
+
+    @ArchTest
     static final ArchRule featuresDoNotDependOnAdapters = noClasses()
             .that().resideInAnyPackage("dev.tsumiki.common..", "dev.tsumiki.user..", "dev.tsumiki.auth..",
                     "dev.tsumiki.project..", "dev.tsumiki.ticket..", "dev.tsumiki.sprint..")

@@ -18,7 +18,7 @@ Agents (REST / MCP) ──┘     web | mcp
 | Backend | Java 21, Spring Boot 4.x (latest stable), Spring MVC, Spring Data JPA, Spring Security, Bean Validation, Lombok |
 | Database | PostgreSQL, Flyway migrations |
 | API docs | springdoc-openapi (`/v3/api-docs`), snapshot committed as `docs/spec/openapi.json`; nullable view/command fields carry JSpecify `@Nullable` (comes with Spring) |
-| MCP | Official MCP Java SDK or Spring AI MCP server starter (decide in step 7), Streamable HTTP transport |
+| MCP | Official MCP Java SDK (`io.modelcontextprotocol.sdk:mcp`), stateless Streamable HTTP servlet transport |
 | Backend tests | JUnit 5, Testcontainers (PostgreSQL), ArchUnit |
 | Frontend | React, TypeScript (strict, 6.0 until typescript-eslint supports 7), Vite, MUI + MUI icons, Redux Toolkit with RTK Query, React Router |
 | Frontend extras | `@hello-pangea/dnd` (drag and drop), `@mdxeditor/editor` (Markdown editing), `react-markdown` + `remark-gfm` (Markdown rendering) |
@@ -52,7 +52,7 @@ project/   ProjectService, members; entity + repository (package-private)
 ticket/    TicketService, CommentService, views, commands; entities + repositories (package-private)
 sprint/    SprintService; entity + repository (package-private)
 web/       REST controllers, request DTOs, exception handler, SPA forwarding
-mcp/       MCP adapter (optional, switch: tsumiki.mcp.enabled)
+mcp/       MCP tools in plain Java; mcp/adapter/ wires them into the MCP SDK (optional, switch: tsumiki.mcp.enabled)
 ```
 
 ### Layering and boundaries
@@ -80,7 +80,7 @@ mcp/       MCP adapter (optional, switch: tsumiki.mcp.enabled)
 
 - **Humans**: `POST /api/auth/login` creates a server session (cookie `JSESSIONID`, HttpOnly, SameSite=Lax) with a new session id. CSRF protection with the cookie/header pattern (`XSRF-TOKEN` / `X-XSRF-TOKEN`) as in Spring Security's SPA recipe; it also covers the login, and the cookie is set on every response. The session stores only the user id: every request reloads the user, so deactivation and admin changes take effect immediately.
 - **Agents**: `Authorization: Bearer tsk_...`. Tokens are random, shown once, stored as SHA-256 hash, revocable. Bearer requests are stateless and exempt from CSRF.
-- Both paths yield the same `Actor`. `/api/**` and `/mcp/**` require authentication; unauthenticated requests get a JSON 401, never a redirect.
+- Both paths yield the same `Actor`. `/api/**` and `/mcp/**` require authentication; unauthenticated requests get a JSON 401, never a redirect. `/mcp/**` accepts bearer tokens only (sessions are ignored there), so it is exempt from CSRF.
 - Passwords: BCrypt, minimum length 8.
 - First start: an admin is created from `TSUMIKI_ADMIN_LOGIN` and `TSUMIKI_ADMIN_PASSWORD` if the user table is empty.
 
@@ -135,3 +135,4 @@ frontend/src/
 | Polling instead of websockets | Enough for the use case, far less complexity |
 | Session for humans, bearer token for agents | Standard, simple, no JWT handling |
 | MCP as isolated adapter | Replaceable and extendable without touching the core |
+| Official MCP Java SDK, stateless servlet transport | Smallest footprint (core SDK, Jackson 3, Reactor) compared to the Spring AI starter; a plain servlet behind the same security filter chain; stateless fits bearer tokens, every request carries its own actor |
