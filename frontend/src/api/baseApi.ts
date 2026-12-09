@@ -17,9 +17,24 @@ function csrfToken(): string | undefined {
 // An absolute origin keeps fetch working in tests (Node rejects relative URLs).
 const origin = window.location.origin
 
+// Arrays become repeated parameters (`status=A&status=B`) as the API expects; the default would
+// join them with commas.
+function serializeParams(params: Record<string, unknown>): string {
+  const search = new URLSearchParams()
+  for (const [name, value] of Object.entries(params)) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== undefined) {
+        search.append(name, String(item))
+      }
+    }
+  }
+  return search.toString()
+}
+
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: origin,
   credentials: 'include',
+  paramsSerializer: serializeParams,
   prepareHeaders: async (headers, { arg }) => {
     const method = typeof arg === 'string' ? 'GET' : (arg.method ?? 'GET').toUpperCase()
     if (SAFE_METHODS.includes(method)) {

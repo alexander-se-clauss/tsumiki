@@ -1,7 +1,231 @@
-import { useParams } from 'react-router'
-import { PageHeader } from '../../components/PageHeader'
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
+import {
+  Alert,
+  Box,
+  Breadcrumbs,
+  Button,
+  Grid,
+  IconButton,
+  Link,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+} from '@mui/material'
+import { useState } from 'react'
+import { Link as RouterLink, useNavigate, useParams } from 'react-router'
+import {
+  listPolling,
+  useDeleteTicketMutation,
+  useGetTicketQuery,
+  type TicketDetail,
+  type UpdateTicketCommand,
+} from '../../api/api'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { ErrorAlert } from '../../components/ErrorAlert'
+import { LoadingSkeleton } from '../../components/LoadingSkeleton'
+import { MarkdownEditor } from '../../components/MarkdownEditor'
+import { MarkdownView } from '../../components/MarkdownView'
+import { projectKeyOf } from '../../components/ticketMeta'
+import { TypeIcon } from '../../components/TypeIcon'
+import { Comments } from './Comments'
+import { EpicTickets } from './EpicTickets'
+import { TicketSidebar } from './TicketSidebar'
+import { useTicketUpdate } from './useTicketUpdate'
 
-// Ticket details follow in step 9.
+/** Ticket detail. Polls for changes by others; texts being edited live in local state, so a
+ * refresh never overwrites them. */
 export function TicketPage() {
-  return <PageHeader title={useParams().ticketKey} />
+  const ticketKey = useParams().ticketKey ?? ''
+  const projectKey = projectKeyOf(ticketKey)
+  const { data: ticket, error, refetch } = useGetTicketQuery({ ticketKey }, listPolling)
+  const update = useTicketUpdate(ticket)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteTicket, { isLoading: deletingBusy }] = useDeleteTicketMutation()
+  const navigate = useNavigate()
+
+  if (error) {
+    return <ErrorAlert error={error} />
+  }
+  if (!ticket) {
+    return <LoadingSkeleton rows={6} />
+  }
+
+  async function confirmDelete() {
+    const result = await deleteTicket({ ticketKey })
+    if (!result.error) {
+      navigate(`/p/${projectKey}/tickets`)
+    }
+  }
+
+  return (
+    <>
+      <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
+        <Breadcrumbs sx={{ flexGrow: 1 }}>
+          <Link component={RouterLink} to={`/p/${projectKey}/tickets`} underline="hover">
+            {projectKey}
+          </Link>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+            <TypeIcon type={ticket.type} />
+            <Typography color="text.primary">{ticket.key}</Typography>
+          </Stack>
+        </Breadcrumbs>
+        <Tooltip title="Delete ticket">
+          <IconButton aria-label="Delete ticket" onClick={() => setDeleting(true)}>
+            <DeleteOutlined />
+          </IconButton>
+        </Tooltip>
+      </Stack>
+      {update.conflict ? (
+        <Alert
+          severity="warning"
+          sx={{ mb: 2 }}
+          action={
+            <Button
+              color="inherit"
+              onClick={() => {
+                update.reset()
+                refetch()
+              }}
+            >
+              Reload
+            </Button>
+          }
+        >
+          This ticket was changed by someone else. Reload to see the latest version.
+        </Alert>
+      ) : (
+        update.error && (
+          <Box sx={{ mb: 2 }}>
+            <ErrorAlert error={update.error} />
+          </Box>
+        )
+      )}
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, md: 8 }}>
+          <Stack spacing={3}>
+            <EditableTitle ticket={ticket} onSave={update.save} />
+            <Description ticket={ticket} onSave={update.save} />
+            {ticket.type === 'EPIC' && <EpicTickets epic={ticket} projectKey={projectKey} />}
+            <Comments ticketKey={ticket.key} />
+          </Stack>
+        </Grid>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <TicketSidebar
+            ticket={ticket}
+            projectKey={projectKey}
+            saving={update.saving}
+            onSave={update.save}
+          />
+        </Grid>
+      </Grid>
+      <ConfirmDialog
+        open={deleting}
+        title={`Delete ${ticket.key}?`}
+        confirmLabel="Delete"
+        busy={deletingBusy}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleting(false)}
+      >
+        The ticket and its comments are deleted permanently.
+      </ConfirmDialog>
+    </>
+  )
+}
+
+type EditProps = {
+  ticket: TicketDetail
+  onSave: (command: UpdateTicketCommand) => Promise<boolean>
+}
+
+function EditableTitle({ ticket, onSave }: EditProps) {
+  const [draft, setDraft] = useState<string | null>(null)
+
+  async function commit() {
+    const title = draft?.trim()
+    if (!title || title === ticket.title || (await onSave({ title }))) {
+      setDraft(null)
+    }
+  }
+
+  if (draft === null) {
+    return (
+      <Typography
+        variant="h1"
+        tabIndex={0}
+        role="button"
+        aria-label="Edit title"
+        onClick={() => setDraft(ticket.title)}
+        onKeyDown={(e) => e.key === 'Enter' && setDraft(ticket.title)}
+        sx={{
+          cursor: 'text',
+          borderRadius: 1,
+          mx: -0.5,
+          px: 0.5,
+          '&:hover': { bgcolor: 'grey.100' },
+        }}
+      >
+        {ticket.title}
+      </Typography>
+    )
+  }
+  return (
+    <TextField
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        // Saving happens on blur only, so Enter cannot save twice with the same version.
+        if (e.key === 'Enter') {
+          ;(e.target as HTMLInputElement).blur()
+        } else if (e.key === 'Escape') {
+          setDraft(null)
+        }
+      }}
+      slotProps={{ htmlInput: { 'aria-label': 'Title', sx: { typography: 'h1' } } }}
+      autoFocus
+      fullWidth
+    />
+  )
+}
+
+function Description({ ticket, onSave }: EditProps) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function save() {
+    if (draft === null) {
+      return
+    }
+    setSaving(true)
+    const saved = await onSave({ description: draft })
+    setSaving(false)
+    if (saved) {
+      setDraft(null)
+    }
+  }
+
+  return (
+    <section>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+        <Typography variant="h2">Description</Typography>
+        {draft === null && <Button onClick={() => setDraft(ticket.description)}>Edit</Button>}
+      </Stack>
+      {draft !== null ? (
+        <>
+          <MarkdownEditor value={draft} onChange={setDraft} autoFocus />
+          <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+            <Button variant="contained" onClick={save} loading={saving}>
+              Save
+            </Button>
+            <Button onClick={() => setDraft(null)}>Cancel</Button>
+          </Stack>
+        </>
+      ) : ticket.description ? (
+        <MarkdownView markdown={ticket.description} />
+      ) : (
+        <Typography color="text.secondary">No description.</Typography>
+      )}
+    </section>
+  )
 }
