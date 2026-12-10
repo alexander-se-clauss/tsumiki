@@ -100,8 +100,9 @@ class McpApiTest {
                     "description", "Let users *in*"));
             JsonNode created = result(call(client, "create_ticket", Map.of("project", "MCP", "type", "TASK",
                     "title", "Add login form", "description", "Use **MUI**", "priority", "HIGH", "epic", "MCP-1",
-                    "assignee", "me")));
+                    "assignee", "me", "status", "DRAFT")));
             assertThat(created.path("key").asString()).isEqualTo("MCP-2");
+            assertThat(created.path("status").asString()).isEqualTo("DRAFT");
             assertThat(created.path("assignee").path("login").asString()).isEqualTo("mcp-bot");
             assertThat(created.path("epic").path("key").asString()).isEqualTo("MCP-1");
             JsonNode inEpic = result(call(client, "get_ticket", Map.of("key", "MCP-2")));
@@ -114,6 +115,9 @@ class McpApiTest {
             result(call(client, "move_to_sprint", Map.of("key", "MCP-2", "sprint", String.valueOf(sprintId))));
             JsonNode comment = result(call(client, "add_comment", Map.of("key", "MCP-2", "body", "Found the cause")));
             assertThat(comment.path("author").path("login").asString()).isEqualTo("mcp-bot");
+            JsonNode edited = result(call(client, "edit_comment",
+                    Map.of("id", comment.path("id").asLong(), "body", "Found the **root** cause")));
+            assertThat(edited.path("body").asString()).isEqualTo("Found the **root** cause");
             assertThat(error(call(client, "update_ticket", Map.of("key", "MCP-2", "title", "Stale", "version", 0))))
                     .startsWith("Ticket MCP-2 was changed in the meantime");
             assertThat(error(call(client, "update_ticket", Map.of("key", "MCP-2", "description", "Blind"))))
@@ -129,9 +133,13 @@ class McpApiTest {
             assertThat(ticket.path("status").asString()).isEqualTo("IN_PROGRESS");
             assertThat(ticket.path("assignee").path("login").asString()).isEqualTo("mcp-alice");
             assertThat(ticket.path("sprintId").asLong()).isEqualTo(sprintId);
-            assertThat(read.path("comments").valueStream().map(c -> c.path("body").asString()))
-                    .containsExactly("Epic: MCP-1 → none", "Status: BACKLOG → IN_PROGRESS",
-                            "Assignee: mcp-bot → mcp-alice", "Moved to sprint \"Sprint\"", "Found the cause");
+            JsonNode comments = read.path("comments");
+            assertThat(comments.valueStream().map(c -> c.path("body").asString()))
+                    .containsExactly("Epic: MCP-1 → none", "Status: DRAFT → IN_PROGRESS",
+                            "Assignee: mcp-bot → mcp-alice", "Moved to sprint \"Sprint\"", "Found the **root** cause");
+            assertThat(error(call(client, "edit_comment",
+                    Map.of("id", comments.path(0).path("id").asLong(), "body", "Changed"))))
+                    .isEqualTo("System comments cannot be changed");
 
             result(call(client, "move_to_sprint", Map.of("key", "MCP-2", "sprint", "backlog")));
             assertThat(result(call(client, "get_ticket", Map.of("key", "MCP-2"))).path("ticket").path("sprintId").isNull())

@@ -30,8 +30,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 /**
  * The MCP tools of docs/spec/mcp.md as plain Java: each one translates its arguments (logins,
- * ticket keys, {@code none}/{@code backlog}) into calls of the public services, so agents never
- * need internal ids. No business logic here.
+ * ticket keys, {@code none}/{@code backlog}) into calls of the public services.
  */
 @RequiredArgsConstructor
 public class TsumikiTools {
@@ -86,11 +85,12 @@ public class TsumikiTools {
                                 enumList("status", TicketStatus.class, "Statuses to consider instead of the default, e.g. REVIEW.")),
                         this::nextTicket),
                 new McpTool("create_ticket",
-                        "Creates a ticket in status BACKLOG and returns it. Use Markdown for the description.",
+                        "Creates a ticket and returns it. Use Markdown for the description.",
                         List.of(PROJECT,
                                 enumParam("type", TicketType.class, true, "TASK or BUG for work items, EPIC to group tickets."),
                                 string("title", true, "Short summary, at most 200 characters."),
                                 string("description", false, "Details in Markdown."),
+                                enumParam("status", TicketStatus.class, false, "Initial status. Default BACKLOG."),
                                 enumParam("priority", Priority.class, false, "Default MEDIUM."),
                                 string("epic", false, "Key of the epic (same project) the ticket belongs to."),
                                 string("assignee", false, "'me' or the login of a project member."),
@@ -127,6 +127,12 @@ public class TsumikiTools {
                         "Adds a comment to a ticket, in Markdown. Use it to record findings, decisions, questions and results.",
                         List.of(KEY, string("body", true, "The comment in Markdown.")),
                         (actor, args) -> commentService.add(actor, args.requiredString("key"),
+                                valid(new CommentCommand(args.requiredString("body"))))),
+                new McpTool("edit_comment",
+                        "Edits one of your own user comments and returns the updated comment.",
+                        List.of(integer("id", true, "Comment id from get_ticket."),
+                                string("body", true, "The replacement comment in Markdown.")),
+                        (actor, args) -> commentService.update(actor, args.requiredInteger("id"),
                                 valid(new CommentCommand(args.requiredString("body"))))),
                 new McpTool("list_sprints",
                         "Lists the sprints of a project with id, name, goal, dates and state: the active one first, then "
@@ -186,7 +192,8 @@ public class TsumikiTools {
     private Object createTicket(Actor actor, Arguments args) {
         String assignee = args.string("assignee");
         CreateTicketCommand command = new CreateTicketCommand(args.requiredEnum("type", TicketType.class),
-                args.requiredString("title"), args.string("description"), null, args.enumValue("priority", Priority.class),
+                args.requiredString("title"), args.string("description"), args.enumValue("status", TicketStatus.class),
+                args.enumValue("priority", Priority.class),
                 assignee == null ? null : userId(actor, assignee), args.string("epic"), args.integer("sprint"));
         return ticketService.create(actor, args.requiredString("project"), valid(command));
     }
@@ -259,7 +266,11 @@ public class TsumikiTools {
     }
 
     private static McpParam integer(String name, String description) {
-        return new McpParam(name, McpParam.Type.INTEGER, false, description, List.of());
+        return integer(name, false, description);
+    }
+
+    private static McpParam integer(String name, boolean required, String description) {
+        return new McpParam(name, McpParam.Type.INTEGER, required, description, List.of());
     }
 
     private static McpParam enumParam(String name, Class<? extends Enum<?>> type, boolean required, String description) {

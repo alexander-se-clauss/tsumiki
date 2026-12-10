@@ -43,6 +43,14 @@ public final class Arguments {
         throw new ValidationException(name, "must be an integer");
     }
 
+    long requiredInteger(String name) {
+        Long value = integer(name);
+        if (value == null) {
+            throw new ValidationException(name, "is required");
+        }
+        return value;
+    }
+
     LocalDate date(String name) {
         String value = string(name);
         if (value == null) {

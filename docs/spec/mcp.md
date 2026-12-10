@@ -27,20 +27,21 @@ Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are alw
 | `list_tickets` | `project`, `status?` (list), `assignee?` (`me`, `none`, or login), `epic?` (key or `none`), `sprint?` (id, `backlog`, `active`), `type?`, `query?`, `limit?` (default 25, 1 to 100, otherwise an error) | `TicketSummary[]` in backlog/sprint order |
 | `get_ticket` | `key` | `TicketContext` (one call gives full context) |
 | `next_ticket` | `project?`, `status?` (list) | `TicketContext` of the caller's next assigned ticket (same rules as `GET /api/tickets/next`), or a text message that there is none |
-| `create_ticket` | `project`, `type`, `title`, `description?`, `priority?`, `epic?`, `assignee?` (login or `me`), `sprint?` (id) | Created `TicketDetail` |
+| `create_ticket` | `project`, `type`, `title`, `description?`, `status?` (`TicketStatus`, default `BACKLOG`), `priority?`, `epic?`, `assignee?` (login or `me`), `sprint?` (id) | Created `TicketDetail` |
 | `update_ticket` | `key`, `title?`, `description?`, `priority?`, `epic?` (key or `none`), `version?` (required with `description`, otherwise an error; a stale version is rejected) | Updated `TicketDetail` |
 | `set_status` | `key`, `status` | Updated `TicketDetail` |
 | `assign_ticket` | `key`, `assignee` (login, `me` or `none`) | Updated `TicketDetail` |
 | `move_to_sprint` | `key`, `sprint` (id or `backlog`) | Updated `TicketDetail` |
 | `add_comment` | `key`, `body` (Markdown) | `CommentView` |
+| `edit_comment` | `id` (integer from `get_ticket`), `body` (replacement Markdown) | Updated `CommentView` for the caller's own `USER` comment |
 | `list_sprints` | `project`, `state?` | `SprintView[]` |
 | `create_sprint` | `project`, `name`, `goal?` (Markdown), `startDate?`, `endDate?` (ISO dates, `2026-12-14`) | Created `SprintView` (state `PLANNED`) |
 
-Out of scope for MCP (use the UI or REST): user and token administration, project administration, sprint administration other than creating sprints (start, complete, edit, delete), deleting tickets, reordering.
+Out of scope for MCP (use the UI or REST): user and token administration, project administration, sprint administration other than creating sprints (start, complete, edit, delete), deleting tickets or comments, reordering.
 
 ## Design rules
 
 - Every tool is a thin wrapper over public service methods (one call, plus comments, epic and project for `get_ticket`/`next_ticket`, and login lookups). No business logic in `mcp`.
 - Tool descriptions are written for an LLM: what the tool does, when to use it, what the parameters mean.
-- Logins instead of numeric user ids, keys instead of internal ids: agents should not need lookups.
+- Users are addressed by login, tickets by key, and comments and sprints by the ids exposed in tool results.
 - The MCP SDK specific code is confined to one sub-package (`mcp.adapter`), the rest of `mcp` is plain Java (tools described by `McpTool`/`McpParam`), so the SDK can be swapped.
