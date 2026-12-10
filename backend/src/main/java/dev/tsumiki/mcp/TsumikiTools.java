@@ -101,11 +101,13 @@ public class TsumikiTools {
                                 + "Use set_status, assign_ticket and move_to_sprint for the other fields.",
                         List.of(KEY,
                                 string("title", false, "New title, at most 200 characters."),
-                                string("description", false, "New description in Markdown; replaces the old one completely."),
+                                string("description", false, "New description in Markdown; replaces the old one completely. "
+                                        + "Requires version."),
                                 enumParam("priority", Priority.class, false, "New priority."),
                                 string("epic", false, "Key of the new epic, or 'none' to remove the ticket from its epic."),
-                                integer("version", "The ticket version you read; if given and the ticket changed since, "
-                                        + "the update fails instead of overwriting the other change.")),
+                                integer("version", "The ticket version you read with get_ticket, required when changing the "
+                                        + "description; if the ticket changed since, the update fails instead of overwriting the "
+                                        + "other change.")),
                         this::updateTicket),
                 new McpTool("set_status",
                         "Sets the workflow status of a ticket. Any transition is allowed: BACKLOG → DRAFT → ANALYSIS → "
@@ -190,11 +192,16 @@ public class TsumikiTools {
     }
 
     private Object updateTicket(Actor actor, Arguments args) {
+        String description = args.string("description");
+        Long version = args.integer("version");
+        if (description != null && version == null) {
+            throw new ValidationException("version",
+                    "is required when changing the description; read the ticket with get_ticket first");
+        }
         String epic = args.string("epic");
         Optional<String> epicKey = epic == null ? null : Optional.of(epic).filter(key -> !key.equals(NONE));
         return update(actor, args.requiredString("key"), new UpdateTicketCommand(args.string("title"),
-                args.string("description"), null, args.enumValue("priority", Priority.class), null, epicKey, null,
-                args.integer("version")));
+                description, null, args.enumValue("priority", Priority.class), null, epicKey, null, version));
     }
 
     private Object assignTicket(Actor actor, Arguments args) {
