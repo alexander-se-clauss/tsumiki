@@ -54,6 +54,15 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.updateProjectCommand,
       }),
     }),
+    listActivity: build.query<ListActivityApiResponse, ListActivityApiArg>({
+      query: (queryArg) => ({
+        url: `/api/projects/${queryArg.key}/activity`,
+        params: {
+          page: queryArg.page,
+          size: queryArg.size,
+        },
+      }),
+    }),
     listEpics: build.query<ListEpicsApiResponse, ListEpicsApiArg>({
       query: (queryArg) => ({ url: `/api/projects/${queryArg.key}/epics` }),
     }),
@@ -248,6 +257,12 @@ export type UpdateProjectApiArg = {
   key: string
   updateProjectCommand: UpdateProjectCommand
 }
+export type ListActivityApiResponse = /** status 200 OK */ PageViewActivityItem
+export type ListActivityApiArg = {
+  key: string
+  page?: number
+  size?: number
+}
 export type ListEpicsApiResponse = /** status 200 OK */ TicketDetail[]
 export type ListEpicsApiArg = {
   key: string
@@ -430,6 +445,21 @@ export type UpdateProjectCommand = {
   description?: string
   name?: string
 }
+export type TicketRef = {
+  key: string
+  title: string
+  type: 'EPIC' | 'TASK' | 'BUG'
+}
+export type ActivityItem = {
+  comment: CommentView
+  ticket: TicketRef
+}
+export type PageViewActivityItem = {
+  items: ActivityItem[]
+  page: number
+  size: number
+  total: number
+}
 export type EpicRef = {
   key: string
   title: string
@@ -563,6 +593,7 @@ export const {
   useDeleteProjectMutation,
   useGetProjectQuery,
   useUpdateProjectMutation,
+  useListActivityQuery,
   useListEpicsQuery,
   useListMembersQuery,
   useRemoveMemberMutation,

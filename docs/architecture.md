@@ -106,7 +106,7 @@ seed/      demo data for local development, only with the `dev` profile (public 
 frontend/src/
   app/         store, theme, router, hooks
   api/         RTK Query base API (credentials, CSRF header, 401 handling), generated or typed endpoints, tag definitions
-  features/    auth, projects, tickets, epics, sprints, backlog, board, admin  (components + slices per feature)
+  features/    auth, projects, tickets, epics, sprints, backlog, board, activity, admin  (components + slices per feature)
   components/  shared: MarkdownEditor, MarkdownView, StatusChip, PriorityIcon, UserSelect, ConfirmDialog, ...
 ```
 

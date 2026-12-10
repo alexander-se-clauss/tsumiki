@@ -17,7 +17,7 @@ import { formatDateTime } from '../../components/format'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { MarkdownEditor } from '../../components/MarkdownEditor'
 import { MarkdownView } from '../../components/MarkdownView'
-import { label, PRIORITIES, STATUSES, TYPES } from '../../components/ticketMeta'
+import { systemCommentText } from '../../components/ticketMeta'
 import { UserAvatar, UserLabel } from '../../components/UserLabel'
 
 /** Comments of a ticket, oldest first, with an add box at the end. */
@@ -51,13 +51,8 @@ export function Comments({ ticketKey }: { ticketKey: string }) {
   )
 }
 
-const ENUMS: string[] = [...STATUSES, ...PRIORITIES, ...TYPES]
-
-/** A change logged by the server, e.g. "Status: BACKLOG → REVIEW", with readable enum values. */
+/** A change logged by the server. */
 function SystemComment({ comment }: { comment: CommentView }) {
-  const body = comment.body.replace(/\b[A-Z][A-Z_]+\b/g, (word) =>
-    ENUMS.includes(word) ? label(word) : word,
-  )
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 1.5 }}>
       <UserAvatar user={comment.author} size={20} />
@@ -65,7 +60,7 @@ function SystemComment({ comment }: { comment: CommentView }) {
         <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>
           {comment.author.name}
         </Box>{' '}
-        · {body} · {formatDateTime(comment.createdAt)}
+        · {systemCommentText(comment.body)} · {formatDateTime(comment.createdAt)}
       </Typography>
     </Stack>
   )

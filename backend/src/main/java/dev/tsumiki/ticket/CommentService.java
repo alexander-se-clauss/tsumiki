@@ -3,6 +3,7 @@ package dev.tsumiki.ticket;
 import dev.tsumiki.common.Actor;
 import dev.tsumiki.common.ForbiddenException;
 import dev.tsumiki.common.NotFoundException;
+import dev.tsumiki.common.PageView;
 import dev.tsumiki.project.ProjectRef;
 import dev.tsumiki.project.ProjectService;
 import dev.tsumiki.user.UserRef;
@@ -12,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class CommentService {
+
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 
     private final CommentRepository comments;
     private final TicketRepository tickets;
@@ -36,10 +41,30 @@ public class CommentService {
         ProjectRef project = lookup.projectOf(actor, ticketKey);
         TicketEntity ticket = lookup.ticket(project, ticketKey);
         List<CommentEntity> all = comments.findByTicketIdOrderByCreatedAtAscIdAsc(ticket.getId());
-        Map<Long, UserRef> authors = userService.findRefs(
-                all.stream().map(CommentEntity::getAuthorId).collect(Collectors.toSet()));
+        Map<Long, UserRef> authors = authors(all);
         String key = TicketLookup.key(project, ticket);
         return all.stream().map(comment -> toView(key, comment, authors.get(comment.getAuthorId()))).toList();
+    }
+
+    /** The activity log of the project: the comments of all its tickets, newest first. */
+    @Transactional(readOnly = true)
+    public PageView<ActivityItem> activity(Actor actor, String projectKey, int page, int size) {
+        ProjectRef project = projectService.requireMember(actor, projectKey);
+        Page<CommentEntity> found = comments.findByProjectId(project.id(), Paging.of(page, size, NEWEST_FIRST));
+        Map<Long, UserRef> authors = authors(found.getContent());
+        Map<Long, TicketRef> refs = tickets.findAllById(
+                        found.stream().map(CommentEntity::getTicketId).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(TicketEntity::getId, ticket -> new TicketRef(
+                        TicketLookup.key(project, ticket), ticket.getType(), ticket.getTitle())));
+        List<ActivityItem> items = found.stream()
+                .map(comment -> {
+                    TicketRef ticket = refs.get(comment.getTicketId());
+                    return new ActivityItem(ticket,
+                            toView(ticket.key(), comment, authors.get(comment.getAuthorId())));
+                })
+                .toList();
+        return new PageView<>(items, page, size, found.getTotalElements());
     }
 
     @Transactional
@@ -90,6 +115,10 @@ public class CommentService {
         if (comment.getKind() == CommentKind.SYSTEM) {
             throw new ForbiddenException("System comments cannot be changed");
         }
+    }
+
+    private Map<Long, UserRef> authors(List<CommentEntity> list) {
+        return userService.findRefs(list.stream().map(CommentEntity::getAuthorId).collect(Collectors.toSet()));
     }
 
     private CommentView toView(String ticketKey, CommentEntity comment) {
