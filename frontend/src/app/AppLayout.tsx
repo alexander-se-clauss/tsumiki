@@ -2,6 +2,7 @@ import Add from '@mui/icons-material/Add'
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import FlagOutlined from '@mui/icons-material/FlagOutlined'
 import FormatListBulleted from '@mui/icons-material/FormatListBulleted'
+import InboxOutlined from '@mui/icons-material/InboxOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
 import TableRowsOutlined from '@mui/icons-material/TableRowsOutlined'
@@ -9,6 +10,7 @@ import UnfoldMore from '@mui/icons-material/UnfoldMore'
 import ViewKanbanOutlined from '@mui/icons-material/ViewKanbanOutlined'
 import {
   Alert,
+  Badge,
   Box,
   Button,
   ButtonBase,
@@ -26,7 +28,14 @@ import {
 } from '@mui/material'
 import { useState, type ElementType } from 'react'
 import { Link as RouterLink, Outlet, useMatch, useNavigate } from 'react-router'
-import { listPolling, useListProjectsQuery, useLogoutMutation, useMeQuery } from '../api/api'
+import {
+  listPolling,
+  useListProjectsQuery,
+  useListTicketsQuery,
+  useLogoutMutation,
+  useMeQuery,
+  type ListTicketsApiArg,
+} from '../api/api'
 import { baseApi } from '../api/baseApi'
 import { Logo } from '../components/Logo'
 import { projectKeyOf } from '../components/ticketMeta'
@@ -39,6 +48,14 @@ import { useAppDispatch } from './hooks'
 const SIDEBAR_WIDTH = 220
 // Below this window width the sidebar shrinks to icons, so the six board lanes keep their width.
 const COMPACT_QUERY = '(max-width: 1399.95px)'
+
+const WAITING_STATUSES: NonNullable<ListTicketsApiArg['status']> = [
+  'DRAFT', 'ANALYSIS', 'IN_PROGRESS', 'REVIEW',
+]
+const WAITING_FILTER = new URLSearchParams([
+  ['assignee', 'me'],
+  ...WAITING_STATUSES.map((status) => ['status', status]),
+])
 
 const PROJECT_PAGES: { label: string; path: string; Icon: ElementType }[] = [
   { label: 'Board', path: 'board', Icon: ViewKanbanOutlined },
@@ -167,6 +184,7 @@ function Sidebar() {
             </Button>
           )}
           <List dense disablePadding sx={{ display: 'grid', gap: 0.25 }}>
+            <WaitingForMe projectKey={current} compact={compact} />
             {PROJECT_PAGES.map(({ label, path, Icon }) => (
               <NavItem
                 key={path}
@@ -200,23 +218,44 @@ function Sidebar() {
   )
 }
 
+function WaitingForMe({ projectKey, compact }: { projectKey: string; compact: boolean }) {
+  const { currentData } = useListTicketsQuery(
+    { key: projectKey, assignee: 'me', status: WAITING_STATUSES, size: 1 },
+    listPolling,
+  )
+
+  return (
+    <NavItem
+      label="Waiting for me"
+      to={`/p/${projectKey}/tickets?${WAITING_FILTER}`}
+      Icon={InboxOutlined}
+      selected={false}
+      compact={compact}
+      count={currentData?.total ?? 0}
+    />
+  )
+}
+
 type NavItemProps = {
   label: string
   to: string
   Icon: ElementType
   selected: boolean
   compact: boolean
+  count?: number
 }
 
-function NavItem({ label, to, Icon, selected, compact }: NavItemProps) {
+function NavItem({ label, to, Icon, selected, compact, count = 0 }: NavItemProps) {
+  const icon = <Icon sx={{ fontSize: compact ? 20 : 18 }} />
+  const accessibleLabel = count > 0 ? `${label} (${count})` : label
   return (
-    <Tooltip title={compact ? label : ''} placement="right">
+    <Tooltip title={compact ? accessibleLabel : ''} placement="right">
       <ListItemButton
         component={RouterLink}
         to={to}
         selected={selected}
         aria-current={selected ? 'page' : undefined}
-        aria-label={compact ? label : undefined}
+        aria-label={compact || count > 0 ? accessibleLabel : undefined}
         sx={{ py: compact ? 0.75 : 0.5, px: 1, justifyContent: compact ? 'center' : undefined }}
       >
         <ListItemIcon
@@ -225,13 +264,22 @@ function NavItem({ label, to, Icon, selected, compact }: NavItemProps) {
             color: selected ? 'primary.main' : 'text.secondary',
           }}
         >
-          <Icon sx={{ fontSize: compact ? 20 : 18 }} />
+          {compact && count > 0 ? (
+            <Badge badgeContent={count} color="primary" aria-hidden="true">
+              {icon}
+            </Badge>
+          ) : icon}
         </ListItemIcon>
         {!compact && (
           <ListItemText
             primary={label}
             slotProps={{ primary: { sx: { fontWeight: selected ? 600 : 500 } } }}
           />
+        )}
+        {!compact && count > 0 && (
+          <Typography variant="caption" color="text.secondary" aria-hidden="true">
+            {count}
+          </Typography>
         )}
       </ListItemButton>
     </Tooltip>

@@ -1,8 +1,10 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderApp } from '../test/renderApp'
 import { admin, server } from '../test/server'
+import { projectHandlers, ticket } from '../test/tickets'
 
 vi.mock('../features/admin/UsersPage', () => ({
   UsersPage: () => {
@@ -39,6 +41,48 @@ describe('app shell', () => {
 
     setOnline(true)
     expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument()
+  })
+
+  it('links to tickets waiting for me and updates the count after assigning a ticket to myself', async () => {
+    let current = ticket({ status: 'REVIEW' })
+    const statuses = ['DRAFT', 'ANALYSIS', 'IN_PROGRESS', 'REVIEW']
+    server.use(
+      ...projectHandlers(),
+      http.get('/api/tickets/APP-1', () => HttpResponse.json(current)),
+      http.get('/api/tickets/APP-1/comments', () => HttpResponse.json([])),
+      http.patch('/api/tickets/APP-1', async ({ request }) => {
+        expect(await request.json()).toMatchObject({ assigneeId: admin.id })
+        current = { ...current, assignee: admin, version: current.version + 1 }
+        return HttpResponse.json(current)
+      }),
+      http.get('/api/projects/APP/tickets', ({ request }) => {
+        const params = new URL(request.url).searchParams
+        expect(params.get('assignee')).toBe('me')
+        expect(params.getAll('status')).toEqual(statuses)
+        expect(params.get('size')).toBe('1')
+        return HttpResponse.json({
+          items: [ticket({ key: 'APP-2', assignee: admin, status: 'REVIEW' })],
+          total: current.assignee ? 4 : 3,
+          page: 0,
+          size: 1,
+        })
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/t/APP-1')
+
+    const link = await screen.findByRole('link', { name: 'Waiting for me (3)' })
+    expect(within(link).getByText('3')).toBeVisible()
+    expect(link).toHaveAttribute(
+      'href',
+      '/p/APP/tickets?assignee=me&status=DRAFT&status=ANALYSIS&status=IN_PROGRESS&status=REVIEW',
+    )
+
+    await user.click(await screen.findByRole('combobox', { name: 'Assignee' }))
+    await user.click(await screen.findByRole('option', { name: /Admin$/ }))
+
+    expect(await within(link).findByText('4')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Waiting for me (4)' })).toBe(link)
   })
 
   it('catches a failing page and keeps the app bar', async () => {
