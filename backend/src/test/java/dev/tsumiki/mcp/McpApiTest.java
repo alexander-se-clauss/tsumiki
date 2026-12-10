@@ -7,6 +7,8 @@ import dev.tsumiki.TestcontainersConfiguration;
 import dev.tsumiki.auth.ApiTokenService;
 import dev.tsumiki.common.Actor;
 import dev.tsumiki.common.UserType;
+import dev.tsumiki.project.ProjectService;
+import dev.tsumiki.project.UpdateProjectCommand;
 import dev.tsumiki.sprint.SprintState;
 import dev.tsumiki.ticket.TicketType;
 import dev.tsumiki.user.CreateUserCommand;
@@ -53,6 +55,9 @@ class McpApiTest {
     TestData data;
 
     @Autowired
+    ProjectService projectService;
+
+    @Autowired
     UserService userService;
 
     @Autowired
@@ -87,16 +92,21 @@ class McpApiTest {
     @Test
     void createsAndChangesTicketsByKeyAndLogin() {
         long sprintId = data.sprint(projectId, SprintState.PLANNED);
+        projectService.update(SYSTEM, "MCP", new UpdateProjectCommand(null, "Reviewer: mcp-alice"));
         try (McpSyncClient client = client(botToken)) {
             assertThat(error(call(client, "create_ticket", Map.of("project", "MCP", "type", "TASK", "title", " "))))
                     .startsWith("title "); // the validator message follows the server locale
-            call(client, "create_ticket", Map.of("project", "MCP", "type", "EPIC", "title", "Login"));
+            call(client, "create_ticket", Map.of("project", "MCP", "type", "EPIC", "title", "Login",
+                    "description", "Let users *in*"));
             JsonNode created = result(call(client, "create_ticket", Map.of("project", "MCP", "type", "TASK",
                     "title", "Add login form", "description", "Use **MUI**", "priority", "HIGH", "epic", "MCP-1",
                     "assignee", "me")));
             assertThat(created.path("key").asString()).isEqualTo("MCP-2");
             assertThat(created.path("assignee").path("login").asString()).isEqualTo("mcp-bot");
             assertThat(created.path("epic").path("key").asString()).isEqualTo("MCP-1");
+            JsonNode inEpic = result(call(client, "get_ticket", Map.of("key", "MCP-2")));
+            assertThat(inEpic.path("epic").path("description").asString()).isEqualTo("Let users *in*");
+            assertThat(inEpic.path("project").path("description").asString()).isEqualTo("Reviewer: mcp-alice");
 
             result(call(client, "update_ticket", Map.of("key", "MCP-2", "title", "Add login page", "epic", "none")));
             result(call(client, "set_status", Map.of("key", "MCP-2", "status", "IN_PROGRESS")));
@@ -113,6 +123,7 @@ class McpApiTest {
             assertThat(ticket.path("description").asString()).isEqualTo("Use **MUI**");
             assertThat(ticket.path("priority").asString()).isEqualTo("HIGH");
             assertThat(ticket.path("epic").isNull()).isTrue();
+            assertThat(read.path("epic").isNull()).isTrue();
             assertThat(ticket.path("status").asString()).isEqualTo("IN_PROGRESS");
             assertThat(ticket.path("assignee").path("login").asString()).isEqualTo("mcp-alice");
             assertThat(ticket.path("sprintId").asLong()).isEqualTo(sprintId);
