@@ -28,7 +28,7 @@ Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are alw
 | `get_ticket` | `key` | `TicketContext` (one call gives full context) |
 | `next_ticket` | `project?`, `status?` (list) | `TicketContext` of the caller's next assigned ticket (same rules as `GET /api/tickets/next`), or a text message that there is none |
 | `create_ticket` | `project`, `type`, `title`, `description?`, `priority?`, `epic?`, `assignee?` (login or `me`), `sprint?` (id) | Created `TicketDetail` |
-| `update_ticket` | `key`, `title?`, `description?`, `priority?`, `epic?` (key or `none`), `version?` | Updated `TicketDetail` |
+| `update_ticket` | `key`, `title?`, `description?`, `priority?`, `epic?` (key or `none`), `version?` (required with `description`, otherwise an error; a stale version is rejected) | Updated `TicketDetail` |
 | `set_status` | `key`, `status` | Updated `TicketDetail` |
 | `assign_ticket` | `key`, `assignee` (login, `me` or `none`) | Updated `TicketDetail` |
 | `move_to_sprint` | `key`, `sprint` (id or `backlog`) | Updated `TicketDetail` |

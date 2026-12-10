@@ -116,6 +116,8 @@ class McpApiTest {
             assertThat(comment.path("author").path("login").asString()).isEqualTo("mcp-bot");
             assertThat(error(call(client, "update_ticket", Map.of("key", "MCP-2", "title", "Stale", "version", 0))))
                     .startsWith("Ticket MCP-2 was changed in the meantime");
+            assertThat(error(call(client, "update_ticket", Map.of("key", "MCP-2", "description", "Blind"))))
+                    .startsWith("version is required when changing the description");
 
             JsonNode read = result(call(client, "get_ticket", Map.of("key", "MCP-2")));
             JsonNode ticket = read.path("ticket");
