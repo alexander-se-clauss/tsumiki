@@ -1,5 +1,9 @@
 import ContentCopy from '@mui/icons-material/ContentCopy'
+import ExpandMore from '@mui/icons-material/ExpandMore'
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Alert,
   AlertTitle,
   Box,
@@ -54,10 +58,9 @@ export function TokensDialog({ user, onClose }: { user: UserView; onClose: () =>
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>API tokens of {user.login}</DialogTitle>
       <DialogContent>
-        <Stack spacing={3}>
-          {user.type === 'AGENT' && <McpHint />}
-          {secret && <NewSecret secret={secret} />}
+        <Stack spacing={2} sx={{ pt: 1 }}>
           <CreateTokenForm userId={user.id} onCreated={setSecret} />
+          {secret && <NewSecret secret={secret} />}
           {error ? (
             <ErrorAlert error={error} />
           ) : !tokens ? (
@@ -105,6 +108,7 @@ export function TokensDialog({ user, onClose }: { user: UserView; onClose: () =>
             </Table>
           )}
         </Stack>
+        {user.type === 'AGENT' && <McpHint />}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Close</Button>
@@ -157,7 +161,8 @@ function CreateTokenForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={Boolean(fieldError)}
-          helperText={fieldError ?? 'For example the machine or agent that uses it.'}
+          helperText={fieldError}
+          placeholder="For example the machine that uses it"
           size="small"
           sx={{ flexGrow: 1 }}
           autoFocus
@@ -181,7 +186,7 @@ function NewSecret({ secret }: { secret: string }) {
   }
 
   return (
-    <Alert severity="warning">
+    <Alert severity="warning" slotProps={{ message: { sx: { flexGrow: 1 } } }}>
       <AlertTitle>Copy the new token now</AlertTitle>
       <Typography sx={{ mb: 1.5 }}>
         This is the only time the token is shown. It cannot be displayed again.
@@ -210,22 +215,68 @@ function NewSecret({ secret }: { secret: string }) {
   )
 }
 
-/** How to connect Claude Code with a token of this agent (see docs/agent-guide.md). */
+/** How to connect an agent with one of its tokens (see docs/agent-guide.md). */
 function McpHint() {
-  const command =
-    `claude mcp add --transport http tsumiki ${window.location.origin}/mcp \\\n` +
-    `  --header "Authorization: Bearer tsk_..."`
+  const url = `${window.location.origin}/mcp`
   return (
-    <Alert severity="info">
-      <AlertTitle>Connect an agent</AlertTitle>
-      Create a token, then register the MCP server in Claude Code with the token in place of{' '}
-      <code>tsk_...</code>:
-      <Box
-        component="pre"
-        sx={{ fontFamily: 'monospace', fontSize: '0.8125rem', whiteSpace: 'pre-wrap', mb: 0 }}
-      >
-        {command}
-      </Box>
-    </Alert>
+    <Box component="section" sx={{ mt: 4 }}>
+      <Typography variant="h2" component="h3" sx={{ mb: 0.5 }}>
+        Connect an agent
+      </Typography>
+      <Typography color="text.secondary" sx={{ mb: 1.5 }}>
+        Register the MCP server in your client. Replace <code>tsk_...</code> with the token.
+      </Typography>
+      <ClientSetup
+        client="Claude Code"
+        instruction="Run in a terminal:"
+        code={
+          `claude mcp add --transport http tsumiki ${url} \\\n` +
+          `  --header "Authorization: Bearer tsk_..."`
+        }
+      />
+      <ClientSetup
+        client="Codex"
+        instruction="Add to ~/.codex/config.toml and restart Codex:"
+        code={
+          `[mcp_servers.tsumiki]\n` +
+          `url = "${url}"\n` +
+          `http_headers = { Authorization = "Bearer tsk_..." }`
+        }
+      />
+    </Box>
+  )
+}
+
+function ClientSetup({
+  client,
+  instruction,
+  code,
+}: {
+  client: string
+  instruction: string
+  code: string
+}) {
+  return (
+    <Accordion variant="outlined" disableGutters>
+      <AccordionSummary expandIcon={<ExpandMore />}>{client}</AccordionSummary>
+      <AccordionDetails>
+        <Typography>{instruction}</Typography>
+        <Box
+          component="pre"
+          sx={{
+            fontFamily: 'monospace',
+            fontSize: '0.8125rem',
+            whiteSpace: 'pre-wrap',
+            bgcolor: 'action.hover',
+            borderRadius: 1,
+            p: 1.5,
+            mt: 1,
+            mb: 0,
+          }}
+        >
+          {code}
+        </Box>
+      </AccordionDetails>
+    </Accordion>
   )
 }

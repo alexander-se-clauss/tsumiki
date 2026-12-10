@@ -49,7 +49,15 @@ describe('API tokens', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Tokens of claude-code' }))
     let dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText(/claude mcp add/)).toHaveTextContent('Bearer tsk_...')
+    for (const [client, setup] of [
+      ['Claude Code', /claude mcp add/],
+      ['Codex', /\[mcp_servers\.tsumiki\]/],
+    ] as const) {
+      expect(within(dialog).getByText(setup)).not.toBeVisible()
+      await user.click(within(dialog).getByRole('button', { name: client }))
+      expect(within(dialog).getByText(setup)).toBeVisible()
+      expect(within(dialog).getByText(setup)).toHaveTextContent('Bearer tsk_...')
+    }
     expect(within(dialog).getByText('No tokens yet.')).toBeInTheDocument()
 
     await user.type(within(dialog).getByLabelText('Token name'), 'laptop')

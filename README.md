@@ -28,7 +28,7 @@ Version 0.1.0: all planned features are in. See [CHANGELOG.md](CHANGELOG.md).
 | [docs/architecture.md](docs/architecture.md) | Structure, module boundaries, security, build |
 | [docs/conventions.md](docs/conventions.md) | Code style and testing rules |
 | [docs/spec/](docs/spec/) | Data model, REST API, MCP tools |
-| [docs/agent-guide.md](docs/agent-guide.md) | Connecting an AI agent (Claude Code) via MCP |
+| [docs/agent-guide.md](docs/agent-guide.md) | Connecting an AI agent (Claude Code, Codex) via MCP |
 | [docs/steps/](docs/steps/README.md) | Ordered implementation steps |
 | [docs/ideas.md](docs/ideas.md) | Ideas deliberately not built |
 
@@ -43,7 +43,7 @@ docker compose up --build
 
 Set your own admin password before the first start: `TSUMIKI_ADMIN_PASSWORD=... docker compose up --build`. The admin is only created while the user table is empty.
 
-To connect an AI agent such as Claude Code, follow [docs/agent-guide.md](docs/agent-guide.md).
+To connect an AI agent such as Claude Code or Codex, follow [docs/agent-guide.md](docs/agent-guide.md).
 
 ## Self-hosting
 

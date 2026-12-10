@@ -1,6 +1,6 @@
 # Agent guide
 
-How to let an AI agent such as Claude Code work with Tsumiki through MCP. Agents are regular users of type `AGENT`. They authenticate with an API token and only see the projects they are a member of. The tools are listed in [spec/mcp.md](spec/mcp.md).
+How to let an AI agent such as Claude Code or Codex work with Tsumiki through MCP. Agents are regular users of type `AGENT`. They authenticate with an API token and only see the projects they are a member of. The tools are listed in [spec/mcp.md](spec/mcp.md).
 
 ## 1. Create an agent user and token
 
@@ -29,14 +29,34 @@ curl -s -b "$JAR" -c "$JAR" -H "X-XSRF-TOKEN: $(xsrf)" -H 'Content-Type: applica
 curl -s -b "$JAR" -c "$JAR" -H "X-XSRF-TOKEN: $(xsrf)" -X PUT "$BASE/api/projects/APP/members/<id>"
 ```
 
-## 2. Register the MCP server in Claude Code
+## 2. Register the MCP server
+
+The token dialog in the admin UI shows the same snippets with the address of your instance. Give each agent its own user and token: `next_ticket` and the ticket history go by user.
+
+### Claude Code
 
 ```bash
 claude mcp add --transport http tsumiki http://localhost:8080/mcp \
   --header "Authorization: Bearer tsk_..."
 ```
 
-Check it with `claude mcp list`, or in a session with `/mcp`. Keep the token out of the repository: use `--scope user` or `--scope local` instead of the shared `.mcp.json`. The endpoint can be switched off on the server with `TSUMIKI_MCP_ENABLED=false`.
+Check it with `claude mcp list`, or in a session with `/mcp`. Keep the token out of the repository: use `--scope user` or `--scope local` instead of the shared `.mcp.json`.
+
+### Codex
+
+Add the server to `~/.codex/config.toml` and restart Codex:
+
+```toml
+[mcp_servers.tsumiki]
+url = "http://localhost:8080/mcp"
+http_headers = { Authorization = "Bearer tsk_..." }
+```
+
+Check it with `codex mcp list`. The token is stored in plain text, so use the config in your home directory, not a `.codex/config.toml` in the repository. To keep it out of the file, replace `http_headers` with `bearer_token_env_var = "TSUMIKI_TOKEN"` and set that environment variable wherever Codex is started.
+
+### Switching it off
+
+The endpoint can be switched off on the server with `TSUMIKI_MCP_ENABLED=false`.
 
 ## 3. Tell the agent how to work
 
