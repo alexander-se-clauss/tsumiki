@@ -42,7 +42,7 @@ Check it with `claude mcp list`, or in a session with `/mcp`. Keep the token out
 
 The workflow comes from the server: when a client connects to `/mcp`, Tsumiki sends it as MCP server instructions, and Claude Code adds them to the model's context. Nothing needs to be copied into the repository. The text is [backend/src/main/resources/mcp/instructions.md](../backend/src/main/resources/mcp/instructions.md); it names no project or user.
 
-Per-project details belong in the project description (`list_projects`), which the instructions tell the agent to read: conventions, checks, and the reviewer who gets tickets reported by agents. In the consuming repository's `AGENTS.md` or `CLAUDE.md`, add only what is specific to that repository:
+Per-project details belong in the project description, the project briefing: `next_ticket` and `get_ticket` return it together with the ticket, its comments and its epic, and the instructions tell the agent to follow it. Put there: conventions, checks, and the reviewer who gets tickets reported by agents. In the consuming repository's `AGENTS.md` or `CLAUDE.md`, add only what is specific to that repository:
 
 ```markdown
 ## Ticket tracker (Tsumiki)

@@ -71,13 +71,14 @@ public class TsumikiTools {
                                 integer("limit", "Maximum number of tickets, 1 to " + MAX_LIMIT + ", default " + DEFAULT_LIMIT + ".")),
                         this::listTickets),
                 new McpTool("get_ticket",
-                        "Reads one ticket completely: all fields, the Markdown description and all comments (oldest first, "
-                                + "including system comments that log status, assignee, epic and sprint changes). "
-                                + "Read a ticket fully before working on it.",
+                        "Reads one ticket with its full context: all fields, the Markdown description, all comments (oldest "
+                                + "first, including system comments that log status, assignee, epic and sprint changes), its epic "
+                                + "with description (null if it has none) and its project, whose description is the project "
+                                + "briefing. Read all of it before working on the ticket.",
                         List.of(KEY),
-                        (actor, args) -> withComments(actor, ticketService.get(actor, args.requiredString("key")))),
+                        (actor, args) -> withContext(actor, ticketService.get(actor, args.requiredString("key")))),
                 new McpTool("next_ticket",
-                        "Returns your next ticket to work on, read completely like get_ticket: the ticket assigned to you "
+                        "Returns your next ticket to work on, with the same full context as get_ticket: the ticket assigned to you "
                                 + "with the highest priority, then by backlog/sprint order. Never returns epics. By default it "
                                 + "considers tickets in DRAFT, ANALYSIS or IN_PROGRESS and BACKLOG tickets in the active sprint, "
                                 + "not REVIEW or DONE. Answers with a message if there is none.",
@@ -176,7 +177,7 @@ public class TsumikiTools {
 
     private Object nextTicket(Actor actor, Arguments args) {
         return ticketService.next(actor, args.string("project"), args.enumList("status", TicketStatus.class))
-                .<Object>map(ticket -> withComments(actor, ticket))
+                .<Object>map(ticket -> withContext(actor, ticket))
                 .orElse("No ticket is assigned to you in the requested statuses. Nothing to do right now.");
     }
 
@@ -219,8 +220,11 @@ public class TsumikiTools {
         return ticketService.update(actor, key, valid(command));
     }
 
-    private TicketWithComments withComments(Actor actor, TicketDetail ticket) {
-        return new TicketWithComments(ticket, commentService.list(actor, ticket.key()));
+    private TicketContext withContext(Actor actor, TicketDetail ticket) {
+        String projectKey = ticket.key().substring(0, ticket.key().lastIndexOf('-'));
+        return new TicketContext(ticket, commentService.list(actor, ticket.key()),
+                ticket.epic() == null ? null : ticketService.get(actor, ticket.epic().key()),
+                projectService.get(actor, projectKey));
     }
 
     /** The id of the user with this login, or of the actor for {@code me}. */

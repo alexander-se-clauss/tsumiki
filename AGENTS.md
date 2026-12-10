@@ -16,8 +16,8 @@ Backend: Java 21, Spring Boot, PostgreSQL. Frontend: React, TypeScript, MUI, Red
 
 Work on this repository is planned and tracked as tickets in **Tsumiki itself**: project `DEMO` of the locally running instance (http://localhost:8080), through the `tsumiki` MCP tools. Humans review in the app. If the `tsumiki` tools are not available (app not running, MCP not connected), stop and say so.
 
-1. **Find your ticket.** Call `next_ticket` with project `DEMO`. It returns your most urgent open ticket: one already in `DRAFT`, `ANALYSIS` or `IN_PROGRESS`, or a `BACKLOG` ticket of the active sprint (planned and ready to be worked on); never epics or tickets in `REVIEW`. No ticket: stop and say so (humans plan and start sprints).
-2. **Read it fully** with `get_ticket`: description and all comments, then its epic with `get_ticket` too. Read the project description (`list_projects`): it names the reviewer. Then read the docs the ticket links to.
+1. **Find your ticket.** Call `next_ticket` with project `DEMO`. It returns your most urgent open ticket with its full context: one already in `DRAFT`, `ANALYSIS` or `IN_PROGRESS`, or a `BACKLOG` ticket of the active sprint (planned and ready to be worked on); never epics or tickets in `REVIEW`. No ticket: stop and say so (humans plan and start sprints).
+2. **Read it fully**: the result contains the description, all comments, the epic and the project description (the project briefing, it names the reviewer). Then read the docs the ticket links to.
 3. **Analyse.** Set the status to `ANALYSIS`, comment your plan with `add_comment`. If something is unclear and a wrong guess would be expensive: ask in a comment, assign the ticket to `Alex` with `assign_ticket` and stop.
 4. **Implement** exactly that ticket, nothing from other tickets. Set the status to `IN_PROGRESS`. Write the tests the ticket lists, focused and without bloat (see `docs/conventions.md`). Run the checks below until everything is green.
 5. **Review your own diff**: standard framework mechanisms instead of custom code, no unused code or config, no redundant tests (see `docs/conventions.md`).

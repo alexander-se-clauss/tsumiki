@@ -3,16 +3,12 @@
 Tsumiki is the ticket tracker for your work: projects, epics, tasks, bugs and sprints. Work is planned
 and reviewed by humans; you take tickets, do them and hand them back for review.
 
-## Before you start
-
-- Call `list_projects`. The description of a project is its briefing (conventions, checks, reviewer).
-  Read it before you work on any of its tickets, and follow it where it is more specific than this text.
-
 ## Work on a ticket
 
 1. Call `next_ticket` (with the project key, if you know it). If there is none, stop and say so.
-2. Read the ticket completely: description and all comments. If it belongs to an epic, read the epic
-   with `get_ticket` too.
+2. Read the result completely: the ticket with its description and all comments, its epic, and its project.
+   The project description is the project briefing (conventions, checks, reviewer); follow it where it is
+   more specific than this text. `get_ticket` returns the same for any ticket key.
 3. Set the status to `ANALYSIS` and record your plan, findings and open questions with `add_comment`.
 4. If something is unclear and a wrong guess would be expensive: ask in a comment, assign the ticket to
    a human (the reporter, or the reviewer from the project description) with `assign_ticket` and stop.
