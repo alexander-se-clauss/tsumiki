@@ -48,6 +48,9 @@ Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization
 { "id": 11, "ticketKey": "APP-42", "kind": "USER", "author": UserRef, "body": "markdown",
   "createdAt": "...", "updatedAt": "..." }
 
+// ActivityItem
+{ "ticket": { "key": "APP-42", "type": "TASK", "title": "..." }, "comment": CommentView }
+
 // TokenView (never contains the secret)
 { "id": 3, "name": "claude-code laptop", "prefix": "tsk_a1b2c3", "createdAt": "...", "lastUsedAt": "..." | null, "revoked": false }
 ```
@@ -136,6 +139,7 @@ Completing or deleting a sprint moves tickets in the same way (see Sprints) and 
 | Method and path | Description |
 |---|---|
 | `GET /api/tickets/{ticketKey}/comments` | All comments, oldest first (`CommentView[]`). |
+| `GET /api/projects/{key}/activity?page=&size=` | Activity log: the `USER` and `SYSTEM` comments of all tickets of the project, newest first (page of `ActivityItem`). |
 | `POST /api/tickets/{ticketKey}/comments` `{body}` | Add a `USER` comment. 201. |
 | `PATCH /api/comments/{id}` `{body}` | Edit own `USER` comment. |
 | `DELETE /api/comments/{id}` | Delete own `USER` comment (admin: any `USER` comment). 204. |

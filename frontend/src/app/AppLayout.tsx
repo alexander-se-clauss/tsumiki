@@ -2,6 +2,7 @@ import Add from '@mui/icons-material/Add'
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import FlagOutlined from '@mui/icons-material/FlagOutlined'
 import FormatListBulleted from '@mui/icons-material/FormatListBulleted'
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
 import TableRowsOutlined from '@mui/icons-material/TableRowsOutlined'
 import UnfoldMore from '@mui/icons-material/UnfoldMore'
@@ -44,6 +45,7 @@ const PROJECT_PAGES: { label: string; path: string; Icon: ElementType }[] = [
   { label: 'Backlog', path: 'backlog', Icon: FormatListBulleted },
   { label: 'Epics', path: 'epics', Icon: FlagOutlined },
   { label: 'Tickets', path: 'tickets', Icon: TableRowsOutlined },
+  { label: 'Activity', path: 'activity', Icon: HistoryOutlined },
   { label: 'Settings', path: 'settings', Icon: SettingsOutlined },
 ]
 

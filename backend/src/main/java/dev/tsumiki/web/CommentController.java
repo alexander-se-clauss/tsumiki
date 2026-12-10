@@ -1,6 +1,8 @@
 package dev.tsumiki.web;
 
 import dev.tsumiki.common.Actor;
+import dev.tsumiki.common.PageView;
+import dev.tsumiki.ticket.ActivityItem;
 import dev.tsumiki.ticket.CommentCommand;
 import dev.tsumiki.ticket.CommentService;
 import dev.tsumiki.ticket.CommentView;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,6 +28,12 @@ import org.springframework.web.bind.annotation.RestController;
 class CommentController {
 
     private final CommentService commentService;
+
+    @GetMapping("/projects/{key}/activity")
+    PageView<ActivityItem> listActivity(@AuthenticationPrincipal Actor actor, @PathVariable String key,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+        return commentService.activity(actor, key, page, size);
+    }
 
     @GetMapping("/tickets/{ticketKey}/comments")
     List<CommentView> listComments(@AuthenticationPrincipal Actor actor, @PathVariable String ticketKey) {

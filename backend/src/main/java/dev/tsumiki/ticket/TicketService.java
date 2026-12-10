@@ -45,7 +45,6 @@ public class TicketService {
     private static final double GAP = 1000;
     /** Below this gap the midpoint loses precision, so the context is renumbered first. */
     private static final double MIN_GAP = 1e-6;
-    private static final int MAX_PAGE_SIZE = 200;
     private static final Sort BY_PRIORITY = Sort.by("priorityRank", "sortOrder", "id");
     private static final List<TicketStatus> NEXT_STARTED_STATUSES =
             List.of(TicketStatus.DRAFT, TicketStatus.ANALYSIS, TicketStatus.IN_PROGRESS);
@@ -176,12 +175,7 @@ public class TicketService {
     @Transactional(readOnly = true)
     public PageView<TicketSummary> list(Actor actor, String projectKey, TicketFilter filter) {
         ProjectRef project = projectService.requireMember(actor, projectKey);
-        if (filter.page() < 0) {
-            throw new ValidationException("page", "must not be negative");
-        }
-        if (filter.size() < 1 || filter.size() > MAX_PAGE_SIZE) {
-            throw new ValidationException("size", "must be between 1 and " + MAX_PAGE_SIZE);
-        }
+        PageRequest pageRequest = Paging.of(filter.page(), filter.size(), sort(filter.sort()));
         Specification<TicketEntity> spec = Stream.of(
                         TicketSpecifications.inProject(project.id()),
                         TicketSpecifications.ofType(filter.type()),
@@ -192,7 +186,7 @@ public class TicketService {
                         TicketSpecifications.containing(filter.q()))
                 .filter(Objects::nonNull)
                 .reduce(Specification.unrestricted(), Specification::and);
-        Page<TicketEntity> page = tickets.findAll(spec, PageRequest.of(filter.page(), filter.size(), sort(filter.sort())));
+        Page<TicketEntity> page = tickets.findAll(spec, pageRequest);
         return new PageView<>(toSummaries(project, page.getContent()), filter.page(), filter.size(), page.getTotalElements());
     }
 

@@ -13,6 +13,13 @@ export function label(value: string): string {
   return value.charAt(0) + value.slice(1).toLowerCase().replace('_', ' ')
 }
 
+const ENUMS: string[] = [...STATUSES, ...PRIORITIES, ...TYPES]
+
+/** A change logged by the server, e.g. "Status: BACKLOG → REVIEW", with readable enum values. */
+export function systemCommentText(body: string): string {
+  return body.replace(/\b[A-Z][A-Z_]+\b/g, (word) => (ENUMS.includes(word) ? label(word) : word))
+}
+
 /** The project key of a ticket key: `APP-42` → `APP` (project keys contain no dash). */
 export function projectKeyOf(ticketKey: string): string {
   return ticketKey.split('-')[0]

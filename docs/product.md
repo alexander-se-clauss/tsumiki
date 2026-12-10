@@ -54,6 +54,7 @@ Plain, clean, text first, icons only where they help, standard MUI forms. Deskto
 | Epics | List of epics with progress, create epic |
 | Tickets | Flat searchable table with filters |
 | Ticket detail | Fields (status, assignee, priority, epic, sprint), Markdown description, comments |
+| Activity | Recent comments and changes across the project, newest first |
 | Project settings | Name, description, members |
 | Admin | Users (humans and agents), API tokens |
 

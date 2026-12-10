@@ -30,6 +30,8 @@ generatedApi.enhanceEndpoints({
     updateTicket: { invalidatesTags: ['Ticket', 'Comment'] },
     moveTicket: { invalidatesTags: ['Ticket', 'Comment'] },
     deleteTicket: { invalidatesTags: ['Ticket'] },
+    // Activity items are comments with the title of their ticket.
+    listActivity: { providesTags: ['Comment', 'Ticket'] },
     // Comments change the comment count of a ticket.
     listComments: { providesTags: ['Comment'] },
     addComment: { invalidatesTags: ['Comment', 'Ticket'] },
