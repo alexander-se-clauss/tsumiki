@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { MarkdownEditor } from './MarkdownEditor'
 import { MarkdownView } from './MarkdownView'
@@ -27,6 +28,22 @@ const x = 1
 `
 
 describe('markdown', () => {
+  it('links uppercase ticket keys outside code and existing links', () => {
+    render(
+      <MemoryRouter>
+        <MarkdownView markdown="See DEMO-12. `DEMO-13` [DEMO-14](https://example.com) demo-12" />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+    const ticket = screen.getByRole('link', { name: 'DEMO-12' })
+    expect(ticket).toHaveAttribute('href', '/t/DEMO-12')
+    expect(ticket).not.toHaveAttribute('target')
+    const external = screen.getByRole('link', { name: 'DEMO-14' })
+    expect(external).toHaveAttribute('href', 'https://example.com')
+    expect(external).toHaveAttribute('target', '_blank')
+  })
+
   it('round-trips a sample through editor and view', async () => {
     const onChange = vi.fn()
     const user = userEvent.setup()
