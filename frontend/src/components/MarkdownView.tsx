@@ -1,14 +1,21 @@
 import { Box, Link } from '@mui/material'
 import Markdown, { type Components } from 'react-markdown'
+import { Link as RouterLink } from 'react-router'
 import remarkGfm from 'remark-gfm'
+import { remarkTicketKeys } from './remarkTicketKeys'
 
 // Raw HTML in the Markdown is not rendered (react-markdown's default without rehype-raw).
 const components: Components = {
-  a: ({ href, children }) => (
-    <Link href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-    </Link>
-  ),
+  a: ({ href, children }) =>
+    href?.startsWith('/t/') ? (
+      <Link component={RouterLink} to={href}>
+        {children}
+      </Link>
+    ) : (
+      <Link href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </Link>
+    ),
 }
 
 /** Renders Markdown (GFM: tables, checklists, strikethrough) in the theme's typography. */
@@ -48,7 +55,7 @@ export function MarkdownView({ markdown }: { markdown: string }) {
         '& th': { bgcolor: 'grey.50', fontWeight: 600 },
       })}
     >
-      <Markdown remarkPlugins={[remarkGfm]} components={components}>
+      <Markdown remarkPlugins={[remarkGfm, remarkTicketKeys]} components={components}>
         {markdown}
       </Markdown>
     </Box>
