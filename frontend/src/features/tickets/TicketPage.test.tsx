@@ -129,4 +129,16 @@ describe('ticket page', () => {
     await user.keyboard('{Enter}')
     await waitFor(() => expect(screen.queryByText('Looks great')).not.toBeInTheDocument())
   })
+
+  it('copies key and title for a commit message', async () => {
+    ticketHandlers(ticket())
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+    renderApp('/t/APP-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Copy key and title' }))
+
+    expect(writeText).toHaveBeenCalledWith('APP-1 Fix login')
+    expect(await screen.findByRole('tooltip', { name: 'Copied' })).toBeInTheDocument()
+  })
 })

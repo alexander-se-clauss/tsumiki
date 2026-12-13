@@ -252,6 +252,8 @@ class TicketServiceTest {
                 .containsExactly("APP-1", "APP-3", "APP-4");
         assertThat(keys(ticketService.list(alice, "APP", filter(null, null, "LOGIN")))).containsExactly("APP-2", "APP-4");
         assertThat(keys(ticketService.list(alice, "APP", filter(null, null, "100%")))).containsExactly("APP-2");
+        assertThat(keys(ticketService.list(alice, "APP", filter(null, null, "3")))).containsExactly("APP-3");
+        assertThat(keys(ticketService.list(alice, "APP", filter(null, null, " app-3 ")))).containsExactly("APP-3");
         assertThat(keys(ticketService.list(alice, "APP", new TicketFilter(TicketType.TASK,
                 List.of(TicketStatus.DONE, TicketStatus.ANALYSIS), null, null, null, null, null, 0, 50))))
                 .containsExactly("APP-3");

@@ -1,3 +1,4 @@
+import ContentCopy from '@mui/icons-material/ContentCopy'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import {
   Alert,
@@ -10,7 +11,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import {
   listPolling,
@@ -66,10 +67,12 @@ export function TicketPage() {
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ flexGrow: 1, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}
+          sx={{ fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}
         >
           {ticket.key}
         </Typography>
+        <CopyKeyButton ticket={ticket} />
+        <Box sx={{ flexGrow: 1 }} />
         <ChecklistProgress checklist={ticket.checklist} />
         <Tooltip title="Delete ticket">
           <IconButton aria-label="Delete ticket" onClick={() => setDeleting(true)}>
@@ -137,6 +140,34 @@ export function TicketPage() {
         </Stack>
       </ConfirmDialog>
     </>
+  )
+}
+
+const COPIED_MS = 1500
+
+/** Copies `KEY Title`, the start of a commit message. */
+function CopyKeyButton({ ticket }: { ticket: TicketDetail }) {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) {
+      return
+    }
+    const timer = window.setTimeout(() => setCopied(false), COPIED_MS)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  async function copy() {
+    await navigator.clipboard.writeText(`${ticket.key} ${ticket.title}`)
+    setCopied(true)
+  }
+
+  return (
+    <Tooltip title={copied ? 'Copied' : 'Copy key and title'}>
+      <IconButton size="small" aria-label="Copy key and title" onClick={copy}>
+        <ContentCopy sx={{ fontSize: 14 }} />
+      </IconButton>
+    </Tooltip>
   )
 }
 

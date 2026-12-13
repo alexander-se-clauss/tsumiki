@@ -13,7 +13,12 @@ import {
   Typography,
 } from '@mui/material'
 import { useNavigate, useSearchParams } from 'react-router'
-import { listPolling, useListTicketsQuery, type ListTicketsApiArg } from '../../api/api'
+import {
+  listPolling,
+  useLazyListTicketsQuery,
+  useListTicketsQuery,
+  type ListTicketsApiArg,
+} from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { EpicChip } from '../../components/EpicChip'
 import { formatDateTime, formatShortDate } from '../../components/format'
@@ -50,6 +55,15 @@ export function TicketsTab({ projectKey }: { projectKey: string }) {
     size: PAGE_SIZE,
   }
   const { data, error } = useListTicketsQuery(query, listPolling)
+  const [fetchTickets] = useLazyListTicketsQuery()
+
+  /** Enter in the search field opens the ticket if the search finds exactly one. */
+  async function openSingleMatch(q: string) {
+    const { data: result } = await fetchTickets({ ...query, q: q || undefined, page: 0 }, true)
+    if (result?.total === 1) {
+      navigate(`/t/${result.items[0].key}`)
+    }
+  }
 
   function setParam(name: 'sort' | 'page', value: string) {
     const next = new URLSearchParams(params)
@@ -74,7 +88,7 @@ export function TicketsTab({ projectKey }: { projectKey: string }) {
         title="Tickets"
         meta={data && (data.total === 1 ? '1 ticket' : `${data.total} tickets`)}
       >
-        <TicketFilters projectKey={projectKey} />
+        <TicketFilters projectKey={projectKey} onSearchEnter={openSingleMatch} />
       </PageHeader>
       {error ? (
         <ErrorAlert error={error} />

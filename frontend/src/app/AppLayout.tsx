@@ -27,7 +27,7 @@ import {
   useMediaQuery,
 } from '@mui/material'
 import { useState, type ElementType } from 'react'
-import { Link as RouterLink, Outlet, useMatch, useNavigate } from 'react-router'
+import { Link as RouterLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import {
   listPolling,
   useListProjectsQuery,
@@ -41,6 +41,7 @@ import { Logo } from '../components/Logo'
 import { projectKeyOf } from '../components/ticketMeta'
 import { UserAvatar } from '../components/UserLabel'
 import { useOnline } from '../components/useOnline'
+import { useShortcut } from '../components/useShortcut'
 import { ChangePasswordDialog } from '../features/auth/ChangePasswordDialog'
 import { CreateTicketDialog } from '../features/tickets/CreateTicketDialog'
 import { useAppDispatch } from './hooks'
@@ -127,6 +128,17 @@ function Sidebar() {
   const admin = useMatch('/admin/*') !== null
   const [creating, setCreating] = useState(false)
   const compact = useMediaQuery(COMPACT_QUERY)
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  useShortcut('c', () => setCreating(current !== undefined))
+  useShortcut('/', () => {
+    if (current) {
+      // On the Tickets tab already, keep its filters.
+      const search = page === 'tickets' ? location.search : ''
+      navigate({ pathname: `/p/${current}/tickets`, search }, { state: { focusSearch: true } })
+    }
+  })
 
   return (
     <Box
@@ -168,7 +180,7 @@ function Sidebar() {
       {current && (
         <>
           {compact ? (
-            <Tooltip title="Create ticket" placement="right">
+            <Tooltip title="Create ticket (C)" placement="right">
               <Button
                 variant="contained"
                 aria-label="Create ticket"
@@ -179,9 +191,11 @@ function Sidebar() {
               </Button>
             </Tooltip>
           ) : (
-            <Button variant="contained" startIcon={<Add />} onClick={() => setCreating(true)}>
-              Create ticket
-            </Button>
+            <Tooltip title="Create ticket (C)" placement="right" describeChild>
+              <Button variant="contained" startIcon={<Add />} onClick={() => setCreating(true)}>
+                Create ticket
+              </Button>
+            </Tooltip>
           )}
           <List dense disablePadding sx={{ display: 'grid', gap: 0.25 }}>
             <WaitingForMe projectKey={current} compact={compact} />
