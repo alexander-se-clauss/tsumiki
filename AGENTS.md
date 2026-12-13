@@ -21,9 +21,13 @@ Work on this repository is planned and tracked as tickets in **Tsumiki itself**:
 3. **Analyse.** Set the status to `ANALYSIS`, comment your plan with `add_comment`. If something is unclear and a wrong guess would be expensive: ask in a comment, assign the ticket to `Alex` with `assign_ticket` and stop.
 4. **Implement** exactly that ticket, nothing from other tickets. Set the status to `IN_PROGRESS`. Always work on a branch of its own: create it from an up-to-date `main` before changing anything, named after the ticket key and a short slug (`demo-42-login-form`); never work directly on `main`. Write the tests the ticket lists, focused and without bloat (see `docs/conventions.md`). Run the checks below until everything is green.
 5. **Review your own diff**: standard framework mechanisms instead of custom code, no unused code or config, no redundant tests (see `docs/conventions.md`).
-6. If the spec is wrong or ambiguous, fix the spec doc as part of the ticket and say so in the handoff comment and the proposed commit message. Do not deviate silently.
+6. If the spec is wrong or ambiguous, fix the spec doc as part of the ticket and say so in the handoff comment, the commit message and the pull request. Do not deviate silently.
 7. **Follow-up work** you find on the way becomes a new ticket (`create_ticket`, project `DEMO`, with Goal / Context / Tasks / Tests / Acceptance criteria / Out of scope, self-contained so an agent can pick it up from the description alone). Do not widen the scope.
-8. **Hand off.** **Do not commit**: leave the changes uncommitted on the ticket branch. Add a comment with the branch name, what you changed, how it was tested (the checks you ran and their result) and a proposed imperative commit message that starts with the ticket key (`DEMO-42 Add login form`). Then set the status to `REVIEW` and assign the ticket to `Alex`. Never set `DONE`: Alex does that after review and commits, or asks you to.
+8. **Commit, push, open a pull request.** When all checks are green, always do all three, without asking first:
+   - Commit the changes on the ticket branch with an imperative message that starts with the ticket key (`DEMO-42 Add login form`). One commit per ticket is fine. Never commit to `main`.
+   - Push the branch (`git push -u origin <branch>`).
+   - Open a pull request against `main` with `gh pr create`. Title = the commit subject. Body: the ticket key, what changed, the tests, and the checks you ran with their result.
+9. **Hand off.** Add a comment to the ticket with the branch name, the pull request URL, what you changed and how it was tested (the checks and their result). Then set the status to `REVIEW` and assign the ticket to `Alex`. Never merge the pull request and never set `DONE`: Alex reviews, merges and sets `DONE`.
 
 ## Commands
 
@@ -56,4 +60,5 @@ cd frontend && npm run api:generate          # regenerate src/api/generated.ts f
 - Frontend: lint, typecheck and tests are green.
 - Acceptance criteria of the ticket are met.
 - Docs touched by the change are up to date.
-- Changes left uncommitted on the ticket branch, ticket in `REVIEW` and assigned to `Alex`, with a handoff comment containing the proposed commit message (`DEMO-42 ...`).
+- Changes committed on the ticket branch (`DEMO-42 ...`), pushed, and a pull request against `main` open.
+- Ticket in `REVIEW` and assigned to `Alex`, with a handoff comment containing the pull request URL.
