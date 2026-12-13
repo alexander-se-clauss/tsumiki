@@ -12,6 +12,29 @@ export function formatShortDate(date: Date, today = new Date()): string {
   })
 }
 
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+
+/** "just now", "5 minutes ago", "3 hours ago", "yesterday", "4 days ago", else a short date. */
+export function formatRelative(iso: string, now = new Date()): string {
+  const date = new Date(iso)
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000)
+  if (minutes < 1) {
+    return 'just now'
+  }
+  if (minutes < 60) {
+    return relative.format(-minutes, 'minute')
+  }
+  if (minutes < 24 * 60) {
+    return relative.format(-Math.floor(minutes / 60), 'hour')
+  }
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000)
+  return days < 7 ? relative.format(-days, 'day') : formatShortDate(date, now)
+}
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+}
+
 function parseDate(isoDate: string): Date {
   const [year, month, day] = isoDate.split('-').map(Number)
   return new Date(year, month - 1, day)

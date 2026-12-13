@@ -1,8 +1,8 @@
 import { Box, Divider, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useListSprintsQuery, type TicketDetail, type UpdateTicketCommand } from '../../api/api'
-import { formatDateTime } from '../../components/format'
 import { PriorityIcon } from '../../components/PriorityIcon'
+import { RelativeTime } from '../../components/RelativeTime'
 import { StatusChip } from '../../components/StatusChip'
 import {
   label,
@@ -100,8 +100,12 @@ export function TicketSidebar({ ticket, projectKey, saving, onSave }: Props) {
         <Field label="Reporter">
           <UserLabel user={ticket.reporter} />
         </Field>
-        <Field label="Created">{formatDateTime(ticket.createdAt)}</Field>
-        <Field label="Updated">{formatDateTime(ticket.updatedAt)}</Field>
+        <Field label="Created">
+          <RelativeTime iso={ticket.createdAt} />
+        </Field>
+        <Field label="Updated">
+          <RelativeTime iso={ticket.updatedAt} />
+        </Field>
       </Stack>
     </Paper>
   )
