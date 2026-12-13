@@ -23,6 +23,30 @@ import {
 import { UserSelect } from '../../components/UserSelect'
 import { EpicSelect } from './EpicSelect'
 
+const DESCRIPTION_TEMPLATES: Record<TicketType, string> = {
+  TASK: `## Goal
+
+## Context
+
+## Tasks
+
+## Tests
+
+## Acceptance criteria
+
+## Out of scope`,
+  BUG: `## Observed
+
+## Expected
+
+## Steps to reproduce
+
+## Context
+
+## Acceptance criteria`,
+  EPIC: '',
+}
+
 type Props = {
   projectKey: string
   /** Creates only tickets of this type (the type select is disabled). */
@@ -33,7 +57,8 @@ type Props = {
 export function CreateTicketDialog({ projectKey, fixedType, onClose }: Props) {
   const [type, setType] = useState<TicketType>(fixedType ?? 'TASK')
   const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+  const [description, setDescription] = useState<string | null>(null)
+  const template = DESCRIPTION_TEMPLATES[type]
   const [priority, setPriority] = useState<Priority>('MEDIUM')
   const [assigneeId, setAssigneeId] = useState<number | null>(null)
   const [epicKey, setEpicKey] = useState<string | null>(null)
@@ -53,7 +78,7 @@ export function CreateTicketDialog({ projectKey, fixedType, onClose }: Props) {
       createTicketCommand: {
         type,
         title: title.trim(),
-        description,
+        description: description ?? '',
         priority,
         assigneeId: assigneeId ?? undefined,
         epicKey: type === 'EPIC' ? undefined : (epicKey ?? undefined),
@@ -102,7 +127,12 @@ export function CreateTicketDialog({ projectKey, fixedType, onClose }: Props) {
                 fullWidth
               />
             </Stack>
-            <MarkdownEditor value="" onChange={setDescription} placeholder="Description" />
+            <MarkdownEditor
+              key={type}
+              value={description ?? template}
+              onChange={(text) => setDescription(text === template ? null : text)}
+              placeholder="Description"
+            />
             <Stack direction="row" spacing={2}>
               <TextField
                 select
