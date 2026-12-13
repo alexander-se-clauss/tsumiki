@@ -38,7 +38,8 @@ Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization
 // TicketSummary
 { "key": "APP-42", "type": "TASK", "title": "...", "status": "ANALYSIS", "priority": "MEDIUM",
   "assignee": UserRef | null, "epic": { "key": "APP-7", "title": "..." } | null,
-  "sprintId": 5 | null, "sortOrder": 3000.0, "version": 4, "updatedAt": "..." }
+  "sprintId": 5 | null, "sortOrder": 3000.0, "version": 4, "updatedAt": "...",
+  "checklist": { "done": 3, "total": 7 } | null /* task list items (- [ ] / - [x]) of the description outside code fences, null without items */ }
 
 // TicketDetail = TicketSummary + 
 { "description": "markdown", "reporter": UserRef, "createdAt": "...", "commentCount": 3,

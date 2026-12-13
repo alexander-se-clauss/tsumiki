@@ -19,6 +19,7 @@ import {
   type TicketDetail,
   type UpdateTicketCommand,
 } from '../../api/api'
+import { ChecklistProgress } from '../../components/ChecklistProgress'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
@@ -69,6 +70,7 @@ export function TicketPage() {
         >
           {ticket.key}
         </Typography>
+        <ChecklistProgress checklist={ticket.checklist} />
         <Tooltip title="Delete ticket">
           <IconButton aria-label="Delete ticket" onClick={() => setDeleting(true)}>
             <DeleteOutlined fontSize="small" />

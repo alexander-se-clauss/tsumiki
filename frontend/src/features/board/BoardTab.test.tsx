@@ -50,7 +50,13 @@ describe('board tab', () => {
       ...boardHandlers(
         [active],
         [
-          ticket({ key: 'APP-1', title: 'Login form', status: 'IN_PROGRESS', sprintId: 1 }),
+          ticket({
+            key: 'APP-1',
+            title: 'Login form',
+            status: 'IN_PROGRESS',
+            sprintId: 1,
+            checklist: { done: 2, total: 3 },
+          }),
           ticket({ key: 'APP-2', title: 'Logout', status: 'REVIEW', sprintId: 1, assignee: agent }),
           ticket({
             key: 'APP-3',
@@ -69,6 +75,7 @@ describe('board tab', () => {
     expect(screen.getByText('Ship login')).toBeInTheDocument()
     expect(screen.getByText(/0\/3 done/)).toBeInTheDocument()
     expect(lane('In progress').getByText('APP-1')).toBeInTheDocument()
+    expect(lane('In progress').getByText('2/3')).toBeInTheDocument()
     expect(lane('Review').getByRole('heading')).toHaveTextContent('Review · 2')
 
     await user.click(screen.getByLabelText('Only my tickets'))

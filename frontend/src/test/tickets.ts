@@ -24,6 +24,7 @@ export function ticket(overrides: Partial<TicketDetail> = {}): TicketDetail {
     epic: null,
     sprintId: null,
     progress: null,
+    checklist: null,
     commentCount: 0,
     sortOrder: 1000,
     version: 3,

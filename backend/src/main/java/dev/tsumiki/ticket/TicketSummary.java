@@ -4,7 +4,10 @@ import dev.tsumiki.user.UserRef;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
-/** A ticket in lists. {@code assignee}, {@code epic} and {@code sprintId} are null when not set. */
+/**
+ * A ticket in lists. {@code assignee}, {@code epic} and {@code sprintId} are null when not set; {@code checklist}
+ * counts the task list items of the description and is null when it has none.
+ */
 public record TicketSummary(
         String key,
         TicketType type,
@@ -16,5 +19,6 @@ public record TicketSummary(
         @Nullable Long sprintId,
         double sortOrder,
         long version,
-        Instant updatedAt) {
+        Instant updatedAt,
+        @Nullable Progress checklist) {
 }

@@ -417,7 +417,7 @@ public class TicketService {
                 .map(ticket -> new TicketSummary(TicketLookup.key(project, ticket), ticket.getType(), ticket.getTitle(),
                         ticket.getStatus(), ticket.getPriority(), users.get(ticket.getAssigneeId()),
                         epics.get(ticket.getEpicId()), ticket.getSprintId(), ticket.getSortOrder(), ticket.getVersion(),
-                        ticket.getUpdatedAt()))
+                        ticket.getUpdatedAt(), Checklists.count(ticket.getDescription())))
                 .toList();
     }
 
@@ -455,7 +455,7 @@ public class TicketService {
                     TicketSummary summary = summaries.get(i);
                     return new TicketDetail(summary.key(), summary.type(), summary.title(), summary.status(),
                             summary.priority(), summary.assignee(), summary.epic(), summary.sprintId(),
-                            summary.sortOrder(), summary.version(), summary.updatedAt(),
+                            summary.sortOrder(), summary.version(), summary.updatedAt(), summary.checklist(),
                             withDescription ? ticket.getDescription() : "", reporters.get(ticket.getReporterId()),
                             ticket.getCreatedAt(), commentCounts.getOrDefault(ticket.getId(), 0L),
                             progress(ticket, progress));

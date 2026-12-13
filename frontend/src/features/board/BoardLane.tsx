@@ -2,6 +2,7 @@ import { Draggable, Droppable } from '@hello-pangea/dnd'
 import { Box, Paper, Stack, Tooltip, Typography } from '@mui/material'
 import { useNavigate } from 'react-router'
 import type { TicketSummary } from '../../api/api'
+import { ChecklistProgress } from '../../components/ChecklistProgress'
 import { EpicChip } from '../../components/EpicChip'
 import { PriorityIcon } from '../../components/PriorityIcon'
 import { TicketKey } from '../../components/TicketKey'
@@ -97,6 +98,7 @@ function BoardCard({ ticket, index }: { ticket: TicketSummary; index: number }) 
             <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
               <TicketKey ticketKey={ticket.key} />
             </Box>
+            <ChecklistProgress checklist={ticket.checklist} />
             <PriorityIcon priority={ticket.priority} />
             {ticket.assignee && (
               <Tooltip title={ticket.assignee.name}>

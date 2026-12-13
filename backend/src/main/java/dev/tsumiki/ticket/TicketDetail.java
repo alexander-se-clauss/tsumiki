@@ -17,6 +17,7 @@ public record TicketDetail(
         double sortOrder,
         long version,
         Instant updatedAt,
+        @Nullable Progress checklist,
         String description,
         UserRef reporter,
         Instant createdAt,
