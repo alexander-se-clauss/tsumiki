@@ -26,7 +26,7 @@ import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { MarkdownEditor } from '../../components/MarkdownEditor'
 import { MarkdownView } from '../../components/MarkdownView'
-import { projectKeyOf } from '../../components/ticketMeta'
+import { isEpicReadyToClose, projectKeyOf } from '../../components/ticketMeta'
 import { TypeIcon } from '../../components/TypeIcon'
 import { useDocumentTitle } from '../../components/useDocumentTitle'
 import { Comments } from './Comments'
@@ -110,6 +110,22 @@ export function TicketPage() {
           <Stack spacing={4}>
             <EditableTitle ticket={ticket} onSave={update.save} />
             <Description ticket={ticket} onSave={update.save} />
+            {isEpicReadyToClose(ticket) && (
+              <Alert
+                severity="info"
+                action={
+                  <Button
+                    color="inherit"
+                    loading={update.saving}
+                    onClick={() => update.save({ status: 'DONE' })}
+                  >
+                    Mark epic done
+                  </Button>
+                }
+              >
+                All tickets of this epic are done.
+              </Alert>
+            )}
             {ticket.type === 'EPIC' && <EpicTickets epic={ticket} projectKey={projectKey} />}
             <Comments ticketKey={ticket.key} />
           </Stack>

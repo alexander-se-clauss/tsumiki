@@ -41,6 +41,26 @@ function comment(overrides: Partial<CommentView>): CommentView {
 }
 
 describe('ticket page', () => {
+  it('marks an epic done from the completion alert', async () => {
+    const patches = ticketHandlers(
+      ticket({ type: 'EPIC', status: 'REVIEW', progress: { done: 1, total: 1 } }),
+    )
+    const child = ticket({ key: 'APP-2', status: 'DONE' })
+    server.use(
+      http.get('/api/projects/APP/tickets', () =>
+        HttpResponse.json({ items: [child], page: 0, size: 200, total: 1 }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderApp('/t/APP-1')
+
+    const message = await screen.findByText('All tickets of this epic are done.')
+    await user.click(screen.getByRole('button', { name: 'Mark epic done' }))
+
+    await waitFor(() => expect(message).not.toBeInTheDocument())
+    expect(patches).toEqual([{ status: 'DONE', version: 3 }])
+  })
+
   it('edits the description with the current version', async () => {
     const patches = ticketHandlers(ticket())
     const user = userEvent.setup()
