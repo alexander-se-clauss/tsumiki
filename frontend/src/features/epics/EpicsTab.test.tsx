@@ -10,6 +10,23 @@ import { projectHandlers, ticket } from '../../test/tickets'
 vi.mock('../../components/MarkdownEditor', () => import('../../test/MarkdownEditorStub'))
 
 describe('epics tab', () => {
+  it('hints only for open epics with all tickets done', async () => {
+    const epics = [
+      ticket({ key: 'APP-1', type: 'EPIC', status: 'REVIEW', progress: { done: 3, total: 3 } }),
+      ticket({ key: 'APP-2', type: 'EPIC', status: 'REVIEW', progress: { done: 2, total: 3 } }),
+      ticket({ key: 'APP-3', type: 'EPIC', status: 'DONE', progress: { done: 3, total: 3 } }),
+      ticket({ key: 'APP-4', type: 'EPIC', status: 'REVIEW', progress: { done: 0, total: 0 } }),
+    ]
+    server.use(
+      http.get('/api/projects/APP/epics', () => HttpResponse.json(epics)),
+      ...projectHandlers(),
+    )
+    renderApp('/p/APP/epics')
+
+    const hint = await screen.findByText('All tickets done')
+    expect(hint.closest('tr')).toHaveTextContent('APP-1')
+  })
+
   it('shows the progress of each epic and creates an epic', async () => {
     const epics = [
       ticket({ key: 'APP-1', type: 'EPIC', title: 'Login', progress: { done: 2, total: 5 } }),

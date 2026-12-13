@@ -25,6 +25,12 @@ export function projectKeyOf(ticketKey: string): string {
   return ticketKey.split('-')[0]
 }
 
+export function isEpicReadyToClose({ status, progress }: TicketDetail): boolean {
+  return (
+    status !== 'DONE' && progress !== null && progress.total > 0 && progress.done === progress.total
+  )
+}
+
 /** One soft tone per status: `dot` for markers, `bg`/`fg` for chips. */
 export const STATUS_COLORS: Record<Status, { dot: string; bg: string; fg: string }> = {
   BACKLOG: { dot: '#b5b1ab', bg: '#f1efec', fg: '#57534e' },

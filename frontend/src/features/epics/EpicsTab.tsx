@@ -19,6 +19,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { PriorityIcon } from '../../components/PriorityIcon'
 import { StatusChip } from '../../components/StatusChip'
 import { TicketKey } from '../../components/TicketKey'
+import { isEpicReadyToClose } from '../../components/ticketMeta'
 import { UserLabel } from '../../components/UserLabel'
 import { CreateTicketDialog } from '../tickets/CreateTicketDialog'
 
@@ -80,6 +81,11 @@ export function EpicsTab({ projectKey }: { projectKey: string }) {
                   </TableCell>
                   <TableCell>
                     <EpicProgress progress={epic.progress} />
+                    {isEpicReadyToClose(epic) && (
+                      <Typography variant="caption" color="text.secondary">
+                        All tickets done
+                      </Typography>
+                    )}
                   </TableCell>
                   <TableCell sx={{ maxWidth: 180 }}>
                     <UserLabel user={epic.assignee} />
