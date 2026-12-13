@@ -183,7 +183,7 @@ public class TicketService {
                         assigneeFilter(actor, filter.assignee()),
                         epicFilter(project, filter.epic()),
                         sprintFilter(project, filter.sprint()),
-                        TicketSpecifications.containing(filter.q()))
+                        TicketSpecifications.containing(filter.q(), project.key()))
                 .filter(Objects::nonNull)
                 .reduce(Specification.unrestricted(), Specification::and);
         Page<TicketEntity> page = tickets.findAll(spec, pageRequest);

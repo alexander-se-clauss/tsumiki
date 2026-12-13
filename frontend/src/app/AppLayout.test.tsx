@@ -85,6 +85,26 @@ describe('app shell', () => {
     expect(screen.getByRole('link', { name: 'Waiting for me (4)' })).toBe(link)
   })
 
+  it('opens the create dialog with c, but not while typing', async () => {
+    server.use(
+      ...projectHandlers(),
+      http.get('/api/projects/APP/tickets', () =>
+        HttpResponse.json({ items: [], page: 0, size: 50, total: 0 }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderApp('/p/APP/tickets')
+    const search = await screen.findByRole('textbox', { name: 'Search' })
+
+    await user.type(search, 'c')
+    expect(search).toHaveValue('c')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    search.blur()
+    await user.keyboard('c')
+    expect(within(screen.getByRole('dialog')).getByText('Create ticket')).toBeInTheDocument()
+  })
+
   it('catches a failing page and keeps the app bar', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     signedIn()

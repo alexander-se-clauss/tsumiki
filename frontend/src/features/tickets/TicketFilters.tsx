@@ -7,10 +7,11 @@ import {
   Select,
   Stack,
   TextField,
+  Tooltip,
 } from '@mui/material'
 import Search from '@mui/icons-material/Search'
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { useListEpicsQuery, useListMembersQuery } from '../../api/api'
 import { label, STATUSES, TYPES } from '../../components/ticketMeta'
 import { useSetFilter } from './useSetFilter'
@@ -18,14 +19,20 @@ import { useSetFilter } from './useSetFilter'
 const SEARCH_DEBOUNCE_MS = 300
 
 /** Filter bar of the tickets table. The filters live in the URL query; changing one resets the page. */
-export function TicketFilters({ projectKey }: { projectKey: string }) {
+export function TicketFilters({
+  projectKey,
+  onSearchEnter,
+}: {
+  projectKey: string
+  onSearchEnter: (q: string) => void
+}) {
   const [params] = useSearchParams()
   const setFilter = useSetFilter()
 
   const statuses = params.getAll('status')
   return (
     <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-      <SearchFilter />
+      <SearchFilter onEnter={onSearchEnter} />
       <FilterSelect
         label="Type"
         value={params.get('type') ?? ''}
@@ -52,40 +59,58 @@ export function TicketFilters({ projectKey }: { projectKey: string }) {
   )
 }
 
-/** Text search, written to the URL query parameter `q` after a short pause in typing. */
-export function SearchFilter() {
+/** Text search, written to the URL query parameter `q` after a short pause in typing or on Enter.
+ * Focuses itself when navigated to with the `focusSearch` state (the `/` shortcut). */
+export function SearchFilter({ onEnter }: { onEnter?: (q: string) => void }) {
   const [params] = useSearchParams()
   const setFilter = useSetFilter()
   const [search, setSearch] = useState(params.get('q') ?? '')
+  const input = useRef<HTMLInputElement>(null)
+  const location = useLocation()
 
-  // An effect event sees the latest URL when the timer fires, not the one from when typing started.
-  const applySearch = useEffectEvent(() => {
+  function applySearch() {
     if (search.trim() !== (params.get('q') ?? '')) {
       setFilter('q', [search.trim()])
     }
-  })
+  }
+  // An effect event sees the latest URL when the timer fires, not the one from when typing started.
+  const applySearchLater = useEffectEvent(applySearch)
   useEffect(() => {
-    const timer = window.setTimeout(applySearch, SEARCH_DEBOUNCE_MS)
+    const timer = window.setTimeout(applySearchLater, SEARCH_DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
   }, [search])
+  useEffect(() => {
+    if ((location.state as { focusSearch?: boolean } | null)?.focusSearch) {
+      input.current?.focus()
+    }
+  }, [location])
 
   return (
-    <TextField
-      placeholder="Search"
-      value={search}
-      onChange={(e) => setSearch(e.target.value)}
-      slotProps={{
-        htmlInput: { 'aria-label': 'Search' },
-        input: {
-          startAdornment: (
-            <InputAdornment position="start">
-              <Search fontSize="small" />
-            </InputAdornment>
-          ),
-        },
-      }}
-      sx={{ width: 220 }}
-    />
+    <Tooltip title="Search (/)" describeChild>
+      <TextField
+        placeholder="Search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            applySearch()
+            onEnter?.(search.trim())
+          }
+        }}
+        inputRef={input}
+        slotProps={{
+          htmlInput: { 'aria-label': 'Search' },
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <Search fontSize="small" />
+              </InputAdornment>
+            ),
+          },
+        }}
+        sx={{ width: 220 }}
+      />
+    </Tooltip>
   )
 }
 

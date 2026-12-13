@@ -110,7 +110,7 @@ Passwords have 8 to 72 bytes (BCrypt limit). Logins are unique ignoring case (40
 | `GET /api/tickets/next` | Next ticket for the caller (agent helper). 204 if none. |
 | `GET /api/projects/{key}/epics` | Epics with progress: `TicketDetail`s of type `EPIC` with an empty `description` (`""`), sorted by `sortOrder`. Epics without tickets have `progress` `{done: 0, total: 0}`. |
 
-**List filters** (all optional, combined with AND): `type`, `status` (repeatable), `assignee` (user id, `me` or `none`), `epic` (ticket key or `none`), `sprint` (sprint id, `backlog` or `active`), `q` (case-insensitive substring in title or description), `sort` (`order` default = `sortOrder` asc, `updated` = `updatedAt` desc, `priority` = urgent first, then `sortOrder`), `page`, `size`. An unknown `epic` key or `sprint=active` without an active sprint matches nothing.
+**List filters** (all optional, combined with AND): `type`, `status` (repeatable), `assignee` (user id, `me` or `none`), `epic` (ticket key or `none`), `sprint` (sprint id, `backlog` or `active`), `q` (case-insensitive substring in title or description; a plain number such as `42` or a key of the project such as `demo-42`, any case, also matches that ticket), `sort` (`order` default = `sortOrder` asc, `updated` = `updatedAt` desc, `priority` = urgent first, then `sortOrder`), `page`, `size`. An unknown `epic` key or `sprint=active` without an active sprint matches nothing.
 
 **Create body**: `{ type, title, description?, status?, priority?, assigneeId?, epicKey?, sprintId? }`. Defaults: status `BACKLOG`, priority `MEDIUM`, no assignee. The caller is the reporter. The ticket is appended to the end of its context (backlog or sprint).
 

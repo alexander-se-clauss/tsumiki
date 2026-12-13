@@ -1,10 +1,13 @@
 package dev.tsumiki.ticket;
 
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.data.jpa.domain.Specification;
 
 /** Filters for ticket queries. Factories for optional filters return {@code null} when the filter is not set. */
 final class TicketSpecifications {
+
+    private static final Pattern NUMBER = Pattern.compile("[1-9][0-9]{0,8}");
 
     private TicketSpecifications() {
     }
@@ -53,16 +56,27 @@ final class TicketSpecifications {
         return sprintIds.isEmpty() ? nothing() : (root, query, cb) -> root.get("sprintId").in(sprintIds);
     }
 
-    /** Case-insensitive substring of title or description; {@code %} and {@code _} match literally. */
-    static Specification<TicketEntity> containing(String text) {
+    /**
+     * Case-insensitive substring of title or description; {@code %} and {@code _} match literally.
+     * A plain number ({@code 42}) or a key of the project ({@code app-42}, any case) also matches that ticket.
+     */
+    static Specification<TicketEntity> containing(String text, String projectKey) {
         if (text == null || text.isBlank()) {
             return null;
         }
         String pattern = "%" + text.toLowerCase()
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        Integer number = ticketNumber(text.trim(), projectKey);
         return (root, query, cb) -> cb.or(
                 cb.like(cb.lower(root.get("title")), pattern, '\\'),
-                cb.like(cb.lower(root.get("description")), pattern, '\\'));
+                cb.like(cb.lower(root.get("description")), pattern, '\\'),
+                number == null ? cb.disjunction() : cb.equal(root.get("number"), number));
+    }
+
+    private static Integer ticketNumber(String text, String projectKey) {
+        String prefix = projectKey + "-";
+        String number = text.regionMatches(true, 0, prefix, 0, prefix.length()) ? text.substring(prefix.length()) : text;
+        return NUMBER.matcher(number).matches() ? Integer.valueOf(number) : null;
     }
 
     static Specification<TicketEntity> nothing() {

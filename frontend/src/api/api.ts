@@ -49,6 +49,9 @@ generatedApi.enhanceEndpoints({
 
 export * from './generated'
 
+// The code generator exports no lazy hooks; the search field fetches a result on Enter.
+export const useLazyListTicketsQuery = generatedApi.endpoints.listTickets.useLazyQuery
+
 /** The problem details of a failed request, if the server sent some. */
 export function problemOf(error: RequestError | undefined): ProblemDetail | undefined {
   if (error && 'status' in error && typeof error.data === 'object' && error.data !== null) {

@@ -24,7 +24,7 @@ Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are alw
 | Tool | Parameters | Result |
 |---|---|---|
 | `list_projects` | – | `ProjectView[]` of the caller |
-| `list_tickets` | `project`, `status?` (list), `assignee?` (`me`, `none`, or login), `epic?` (key or `none`), `sprint?` (id, `backlog`, `active`), `type?`, `query?`, `limit?` (default 25, 1 to 100, otherwise an error) | `TicketSummary[]` in backlog/sprint order |
+| `list_tickets` | `project`, `status?` (list), `assignee?` (`me`, `none`, or login), `epic?` (key or `none`), `sprint?` (id, `backlog`, `active`), `type?`, `query?` (same as `q` of the REST list), `limit?` (default 25, 1 to 100, otherwise an error) | `TicketSummary[]` in backlog/sprint order |
 | `get_ticket` | `key` | `TicketContext` (one call gives full context) |
 | `next_ticket` | `project?`, `status?` (list) | `TicketContext` of the caller's next assigned ticket (same rules as `GET /api/tickets/next`), or a text message that there is none |
 | `create_ticket` | `project`, `type`, `title`, `description?`, `status?` (`TicketStatus`, default `BACKLOG`), `priority?`, `epic?`, `assignee?` (login or `me`), `sprint?` (id) | Created `TicketDetail` |

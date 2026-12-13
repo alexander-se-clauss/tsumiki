@@ -66,7 +66,8 @@ public class TsumikiTools {
                                 string("epic", false, "Epic ticket key, or 'none' for tickets without epic."),
                                 string("sprint", false, "Sprint id, 'backlog' (in no sprint) or 'active' (the active sprint)."),
                                 enumParam("type", TicketType.class, false, "Only tickets of this type."),
-                                string("query", false, "Text contained in the title or description (case-insensitive)."),
+                                string("query", false, "Text contained in the title or description (case-insensitive), "
+                                        + "or a ticket key or number such as APP-42 or 42."),
                                 integer("limit", "Maximum number of tickets, 1 to " + MAX_LIMIT + ", default " + DEFAULT_LIMIT + ".")),
                         this::listTickets),
                 new McpTool("get_ticket",
