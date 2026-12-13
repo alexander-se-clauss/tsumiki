@@ -1,5 +1,5 @@
 package dev.tsumiki.ticket;
 
-/** Progress of an epic: done tickets and all tickets of the epic. */
+/** Done and total items: tickets of an epic, or checklist items of a description. */
 public record Progress(long done, long total) {
 }

@@ -31,7 +31,8 @@ class TicketApiTest extends ApiTestSupport {
     @Test
     void createsUpdatesMovesAndDeletesTicketWithSession() throws Exception {
         mvc.perform(browser.send(post("/api/projects/APP/tickets"))
-                        .content("{\"type\":\"TASK\",\"title\":\"Fix login\",\"assigneeId\":%d}".formatted(claude.id())))
+                        .content("{\"type\":\"TASK\",\"title\":\"Fix login\",\"description\":\"- [x] a\\n- [ ] b\",\"assigneeId\":%d}"
+                                .formatted(claude.id())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.key").value("APP-1"))
                 .andExpect(jsonPath("$.assignee.login").value("claude"))
@@ -39,7 +40,9 @@ class TicketApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.epic").isEmpty())
                 .andExpect(jsonPath("$.sprintId").isEmpty())
                 .andExpect(jsonPath("$.version").value(0))
-                .andExpect(jsonPath("$.commentCount").value(0));
+                .andExpect(jsonPath("$.commentCount").value(0))
+                .andExpect(jsonPath("$.checklist.done").value(1))
+                .andExpect(jsonPath("$.checklist.total").value(2));
 
         mvc.perform(browser.send(patch("/api/tickets/APP-1")).content("{\"priority\":\"HIGH\"}"))
                 .andExpect(jsonPath("$.assignee.login").value("claude"))
@@ -64,6 +67,7 @@ class TicketApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].key").value("APP-2"))
                 .andExpect(jsonPath("$[0].description").value(""))
+                .andExpect(jsonPath("$[0].checklist").isEmpty())
                 .andExpect(jsonPath("$[0].progress.total").value(0));
 
         mvc.perform(browser.send(delete("/api/tickets/APP-1"))).andExpect(status().isNoContent());

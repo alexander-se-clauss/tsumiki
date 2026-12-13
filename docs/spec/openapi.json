@@ -3349,6 +3349,13 @@
               "type" : "null"
             } ]
           },
+          "checklist" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Progress"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "commentCount" : {
             "type" : "integer",
             "format" : "int64"
@@ -3412,7 +3419,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "assignee", "commentCount", "createdAt", "description", "epic", "key", "priority", "progress", "reporter", "sortOrder", "sprintId", "status", "title", "type", "updatedAt", "version" ]
+        "required" : [ "assignee", "checklist", "commentCount", "createdAt", "description", "epic", "key", "priority", "progress", "reporter", "sortOrder", "sprintId", "status", "title", "type", "updatedAt", "version" ]
       },
       "TicketRef" : {
         "type" : "object",
@@ -3436,6 +3443,13 @@
           "assignee" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/UserRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "checklist" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Progress"
             }, {
               "type" : "null"
             } ]
@@ -3482,7 +3496,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "assignee", "epic", "key", "priority", "sortOrder", "sprintId", "status", "title", "type", "updatedAt", "version" ]
+        "required" : [ "assignee", "checklist", "epic", "key", "priority", "sortOrder", "sprintId", "status", "title", "type", "updatedAt", "version" ]
       },
       "TokenView" : {
         "type" : "object",

@@ -460,16 +460,17 @@ export type PageViewActivityItem = {
   size: number
   total: number
 }
-export type EpicRef = {
-  key: string
-  title: string
-}
 export type Progress = {
   done: number
   total: number
 }
+export type EpicRef = {
+  key: string
+  title: string
+}
 export type TicketDetail = {
   assignee: UserRef | null
+  checklist: Progress | null
   commentCount: number
   createdAt: string
   description: string
@@ -502,6 +503,7 @@ export type CreateSprintCommand = {
 }
 export type TicketSummary = {
   assignee: UserRef | null
+  checklist: Progress | null
   epic: EpicRef | null
   key: string
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'

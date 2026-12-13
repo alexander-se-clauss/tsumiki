@@ -12,6 +12,7 @@ import {
   type SprintView,
   type TicketSummary,
 } from '../../api/api'
+import { ChecklistProgress } from '../../components/ChecklistProgress'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { EpicChip } from '../../components/EpicChip'
@@ -217,6 +218,7 @@ function TicketRow({ ticket, index }: { ticket: TicketSummary; index: number }) 
             {ticket.title}
           </Typography>
           {ticket.epic && <EpicChip epic={ticket.epic} maxWidth={220} />}
+          <ChecklistProgress checklist={ticket.checklist} />
           <PriorityIcon priority={ticket.priority} />
           <Box sx={{ width: 24, display: 'flex' }}>
             {ticket.assignee && (
