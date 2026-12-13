@@ -13,10 +13,10 @@ import {
 } from '../../api/api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorAlert } from '../../components/ErrorAlert'
-import { formatDateTime } from '../../components/format'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { MarkdownEditor } from '../../components/MarkdownEditor'
 import { MarkdownView } from '../../components/MarkdownView'
+import { RelativeTime } from '../../components/RelativeTime'
 import { systemCommentText } from '../../components/ticketMeta'
 import { UserAvatar, UserLabel } from '../../components/UserLabel'
 
@@ -60,7 +60,7 @@ function SystemComment({ comment }: { comment: CommentView }) {
         <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>
           {comment.author.name}
         </Box>{' '}
-        · {systemCommentText(comment.body)} · {formatDateTime(comment.createdAt)}
+        · {systemCommentText(comment.body)} · <RelativeTime iso={comment.createdAt} />
       </Typography>
     </Stack>
   )
@@ -89,7 +89,7 @@ function UserComment({ comment }: { comment: CommentView }) {
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
         <UserLabel user={comment.author} />
         <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
-          {formatDateTime(comment.createdAt)}
+          <RelativeTime iso={comment.createdAt} />
           {comment.updatedAt !== comment.createdAt && ' (edited)'}
         </Typography>
         {own && draft === null && (
