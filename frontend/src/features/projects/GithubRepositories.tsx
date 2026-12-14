@@ -190,7 +190,7 @@ function ConnectionStatus({ connection: c }: { connection: ConnectionView }) {
   )
 }
 
-const REPOSITORY_HELP = 'Owner and name of the GitHub repository, as in its URL, e.g. octo-org/app.'
+const REPOSITORY_HELP = 'Owner and repository name only, e.g. octo-org/app, not the full URL.'
 
 const TOKEN_HELP =
   'A fine-grained token with read access to the repository metadata and pull requests. ' +
