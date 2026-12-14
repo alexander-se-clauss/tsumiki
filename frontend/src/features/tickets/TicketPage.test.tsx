@@ -41,6 +41,43 @@ function comment(overrides: Partial<CommentView>): CommentView {
 }
 
 describe('ticket page', () => {
+  it('shows linked pull requests and distinguishes disconnected checks', async () => {
+    const pr = {
+      repository: 'team/app',
+      number: 7,
+      url: 'https://github.com/team/app/pull/7',
+      title: '<b>Login</b>',
+      draft: true,
+      headRef: 'APP-1',
+      updatedAt: '2026-12-08T11:00:00Z',
+    }
+    ticketHandlers(
+      ticket({
+        pullRequests: [
+          { ...pr, state: 'OPEN', checks: 'PENDING', disconnected: false },
+          {
+            ...pr,
+            number: 2,
+            url: 'https://github.com/team/app/pull/2',
+            title: 'Earlier attempt',
+            state: 'CLOSED',
+            checks: 'SUCCESS',
+            disconnected: true,
+          },
+        ],
+      }),
+    )
+    renderApp('/t/APP-1')
+
+    const link = await screen.findByRole('link', { name: 'team/app#7' })
+    expect(link).toHaveAttribute('href', pr.url)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByText(pr.title)).toBeVisible()
+    expect(screen.getByText('Open · Draft · CI: Pending')).toBeVisible()
+    expect(screen.getByText('Closed · Disconnected · Last CI: Success')).toBeVisible()
+  })
+
   it('marks an epic done from the completion alert', async () => {
     const patches = ticketHandlers(
       ticket({ type: 'EPIC', status: 'REVIEW', progress: { done: 1, total: 1 } }),
@@ -67,6 +104,7 @@ describe('ticket page', () => {
     renderApp('/t/APP-1')
 
     expect(await screen.findByText('Old text')).toBeInTheDocument()
+    expect(screen.queryByText('Pull requests')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     const editor = screen.getByRole('textbox', { name: 'Markdown editor' })
     await user.clear(editor)

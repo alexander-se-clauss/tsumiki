@@ -1,4 +1,4 @@
-import { Box, Divider, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Box, Divider, Link, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useListSprintsQuery, type TicketDetail, type UpdateTicketCommand } from '../../api/api'
 import { PriorityIcon } from '../../components/PriorityIcon'
@@ -95,6 +95,26 @@ export function TicketSidebar({ ticket, projectKey, saving, onSave }: Props) {
             disabled={saving}
             onChange={(sprintId) => onSave({ sprintId })}
           />
+        )}
+        {ticket.pullRequests.length > 0 && (
+          <Field label="Pull requests">
+            <Stack spacing={1.25} sx={{ overflowWrap: 'anywhere' }}>
+              {ticket.pullRequests.map((pr) => (
+                <Box key={pr.url}>
+                  <Link href={pr.url} target="_blank" rel="noopener noreferrer">
+                    {pr.repository}#{pr.number}
+                  </Link>
+                  <Typography variant="body2">{pr.title}</Typography>
+                  <Typography variant="caption" color="textSecondary">
+                    {label(pr.state)}
+                    {pr.state === 'OPEN' && pr.draft && ' · Draft'}
+                    {pr.disconnected ? ' · Disconnected · Last CI: ' : ' · CI: '}
+                    {label(pr.checks)}
+                  </Typography>
+                </Box>
+              ))}
+            </Stack>
+          </Field>
         )}
         <Divider />
         <Field label="Reporter">

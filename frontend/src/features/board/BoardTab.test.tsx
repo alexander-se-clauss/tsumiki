@@ -53,6 +53,7 @@ describe('board tab', () => {
           ticket({
             key: 'APP-1',
             title: 'Login form',
+            pullRequestState: 'MERGED',
             status: 'IN_PROGRESS',
             sprintId: 1,
             checklist: { done: 2, total: 3 },
@@ -76,6 +77,8 @@ describe('board tab', () => {
     expect(screen.getByText(/0\/3 done/)).toBeInTheDocument()
     expect(lane('In progress').getByText('APP-1')).toBeInTheDocument()
     expect(lane('In progress').getByText('2/3')).toBeInTheDocument()
+    expect(lane('In progress').getByRole('img', { name: 'Pull request: Merged' })).toBeVisible()
+    expect(lane('Review').queryByRole('img', { name: /Pull request/ })).toBeNull()
     expect(lane('Review').getByRole('heading')).toHaveTextContent('Review · 2')
 
     await user.click(screen.getByLabelText('Only my tickets'))
