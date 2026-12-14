@@ -15,6 +15,7 @@ Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization
 | 403 | Authenticated but not allowed (for example admin-only action) |
 | 404 | Not found, or not visible to the caller |
 | 409 | Conflict: stale `version`, duplicate key/login, invalid state transition |
+| 503 | A required external resource is unavailable (GitHub encryption key, GitHub itself) |
 
 - Markdown texts (ticket and project `description`, sprint `goal`, comment `body`) have at most 200,000 characters (400 with `errors.<field>`).
 - Pages: `{ "items": [...], "page": 0, "size": 50, "total": 123 }`, query params `page` (0-based) and `size` (default 50, max 200; larger: 400).
@@ -192,11 +193,17 @@ server key. Never expose token material or upstream error bodies.
 
 Accept exactly two ASCII path segments (owner and repository, letters, digits,
 hyphen, underscore or dot, excluding dot segments). Reject blank tokens.
-Validate metadata, PR and Checks read access on test and again before saving.
+Validate metadata, PR and Checks read access on test and again before saving:
+`GET /repos/{owner}/{repo}` (ID, canonical name, default branch), `GET .../pulls?state=all&per_page=1`
+and `GET .../commits/{default branch}/check-runs?per_page=1` (409 for an empty repository passes).
+Redirects (renamed repositories) are not followed and count as missing access.
 Reject invalid inputs or access with sanitized 400, duplicate active connection,
 identity mismatch or inactive sync/rotation with 409, unavailable key or transient
 upstream failure with 503. Failed validation preserves the prior connection.
-Listing and disconnect still work without a key. On reconnect mark retained
+Listing and disconnect still work without a key. Connect, reconnect and token
+replacement make the connection due at once (`nextAttemptAt` = now). The write after
+the GitHub check locks the row and rechecks its generation; a concurrent disconnect
+or replacement wins with 409. On reconnect mark retained
 snapshots connected again after successful import.
 
 ## GitHub synchronization

@@ -31,6 +31,7 @@ services:
       TSUMIKI_ADMIN_PASSWORD: ${TSUMIKI_ADMIN_PASSWORD:-change-me}
       SERVER_SERVLET_SESSION_COOKIE_SECURE: ${SERVER_SERVLET_SESSION_COOKIE_SECURE:-false}
       TSUMIKI_MCP_ENABLED: ${TSUMIKI_MCP_ENABLED:-true}
+      TSUMIKI_GITHUB_ENCRYPTION_KEY: ${TSUMIKI_GITHUB_ENCRYPTION_KEY:-}
     ports:
       - "${TSUMIKI_PORT:-8080}:8080"
     # Spring Boot shuts down gracefully within 30 s; give it that time before SIGKILL

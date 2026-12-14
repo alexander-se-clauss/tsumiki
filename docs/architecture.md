@@ -158,7 +158,7 @@ frontend/src/
 - `./backend/mvnw -f backend package` builds the frontend (`frontend-maven-plugin`, working directory `../frontend`), copies `dist` into the jar's static resources and produces one executable jar.
 - `Dockerfile`: stage 1 builds with Maven (incl. Node), stage 2 runs on a slim JRE image (Alpine) as a non-root user, with a `HEALTHCHECK` on `/actuator/health`.
 - `compose.yaml`: `db` (postgres, named volume `db-data`, published on localhost only) and `app`. For local development only `db` is started.
-- Configuration through environment variables (Spring's relaxed binding): `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `TSUMIKI_ADMIN_LOGIN`, `TSUMIKI_ADMIN_PASSWORD`, `TSUMIKI_MCP_ENABLED`, `SERVER_SERVLET_SESSION_COOKIE_SECURE` (also sets `Secure` on the XSRF cookie), `SPRING_PROFILES_ACTIVE`. The README lists them.
+- Configuration through environment variables (Spring's relaxed binding): `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `TSUMIKI_ADMIN_LOGIN`, `TSUMIKI_ADMIN_PASSWORD`, `TSUMIKI_MCP_ENABLED`, `TSUMIKI_GITHUB_ENCRYPTION_KEY`, `SERVER_SERVLET_SESSION_COOKIE_SECURE` (also sets `Secure` on the XSRF cookie), `SPRING_PROFILES_ACTIVE`. The README lists them.
 - Health: `/actuator/health` (only health exposed).
 - Security headers (Spring Security): a Content-Security-Policy for the bundled SPA (scripts from the own origin only; inline styles for emotion; `https:` images for Markdown), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`.
 - Graceful shutdown is Spring Boot's default (30 s per phase); the container gets 40 s before it is killed.

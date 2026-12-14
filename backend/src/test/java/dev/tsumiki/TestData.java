@@ -79,6 +79,16 @@ public class TestData {
                 .single();
     }
 
+    /** A connected GitHub repository with a dummy encrypted token, due now. */
+    public long githubConnection(long projectId, long repositoryId, String repository) {
+        return jdbc.sql("""
+                        insert into github_connection (project_id, repository_id, repository, token_ciphertext, nonce, next_attempt_at)
+                        values (?, ?, ?, ?, ?, now()) returning id""")
+                .params(projectId, repositoryId, repository, new byte[32], new byte[12])
+                .query(Long.class)
+                .single();
+    }
+
     /** Number of rows in {@code table} matching {@code where}, e.g. {@code count("ticket", "project_id = ?", id)}. */
     public long count(String table, String where, Object... args) {
         return jdbc.sql("select count(*) from " + table + " where " + where)

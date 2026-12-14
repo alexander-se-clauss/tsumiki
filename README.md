@@ -57,6 +57,7 @@ To connect an AI agent such as Claude Code or Codex, follow [docs/agent-guide.md
 | `TSUMIKI_PORT` | `8080` | Port the app is published on |
 | `SERVER_SERVLET_SESSION_COOKIE_SECURE` | `false` | `true` behind HTTPS: session and XSRF cookies get the `Secure` flag |
 | `TSUMIKI_MCP_ENABLED` | `true` | `false` switches the MCP endpoint off |
+| `TSUMIKI_GITHUB_ENCRYPTION_KEY` | unset | Base64-encoded random 32-byte key (`openssl rand -base64 32`) that encrypts the GitHub tokens. Back it up separately from the database; without it GitHub connections are disabled |
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | the `db` service | Database connection when you run the jar or image without this compose file |
 
 Backup and restore:
