@@ -34,9 +34,7 @@ export function Comments({ ticketKey }: { ticketKey: string }) {
         <LoadingSkeleton />
       ) : (
         <Stack spacing={1.5}>
-          {comments.length === 0 && (
-            <Typography color="textSecondary">No comments yet.</Typography>
-          )}
+          {comments.length === 0 && <Typography color="textSecondary">No comments yet.</Typography>}
           {comments.map((c) =>
             c.kind === 'SYSTEM' ? (
               <SystemComment key={c.id} comment={c} />

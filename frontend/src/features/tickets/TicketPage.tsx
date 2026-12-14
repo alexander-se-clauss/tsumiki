@@ -159,27 +159,32 @@ export function TicketPage() {
   )
 }
 
-const COPIED_MS = 1500
+const FEEDBACK_MS = 1500
 
 /** Copies `KEY Title`, the start of a commit message. */
 function CopyKeyButton({ ticket }: { ticket: TicketDetail }) {
-  const [copied, setCopied] = useState(false)
+  const [feedback, setFeedback] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!copied) {
+    if (!feedback) {
       return
     }
-    const timer = window.setTimeout(() => setCopied(false), COPIED_MS)
+    const timer = window.setTimeout(() => setFeedback(null), FEEDBACK_MS)
     return () => window.clearTimeout(timer)
-  }, [copied])
+  }, [feedback])
 
   async function copy() {
-    await navigator.clipboard.writeText(`${ticket.key} ${ticket.title}`)
-    setCopied(true)
+    try {
+      // navigator.clipboard is undefined outside a secure context (HTTPS or localhost).
+      await navigator.clipboard.writeText(`${ticket.key} ${ticket.title}`)
+      setFeedback('Copied')
+    } catch {
+      setFeedback('Copying needs HTTPS')
+    }
   }
 
   return (
-    <Tooltip title={copied ? 'Copied' : 'Copy key and title'}>
+    <Tooltip title={feedback ?? 'Copy key and title'}>
       <IconButton size="small" aria-label="Copy key and title" onClick={copy}>
         <ContentCopy sx={{ fontSize: 14 }} />
       </IconButton>

@@ -161,4 +161,15 @@ describe('ticket page', () => {
     expect(writeText).toHaveBeenCalledWith('APP-1 Fix login')
     expect(await screen.findByRole('tooltip', { name: 'Copied' })).toBeInTheDocument()
   })
+
+  it('says when copying is not possible', async () => {
+    ticketHandlers(ticket())
+    const user = userEvent.setup()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('not allowed'))
+    renderApp('/t/APP-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Copy key and title' }))
+
+    expect(await screen.findByRole('tooltip', { name: 'Copying needs HTTPS' })).toBeInTheDocument()
+  })
 })
