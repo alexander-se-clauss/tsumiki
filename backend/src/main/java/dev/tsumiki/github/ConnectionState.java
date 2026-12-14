@@ -6,7 +6,7 @@ public enum ConnectionState {
     /** Connected, the first full import has not completed yet. */
     IMPORTING,
     CONNECTED,
-    /** A sync job is running for the connection (set by the sync, DEMO-44). */
+    /** A sync of the connection is running. */
     SYNCING,
     ERROR
 }

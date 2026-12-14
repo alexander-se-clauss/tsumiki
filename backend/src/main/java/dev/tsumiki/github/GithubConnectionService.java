@@ -9,6 +9,7 @@ import dev.tsumiki.common.ValidationException;
 import dev.tsumiki.project.ProjectService;
 import dev.tsumiki.ticket.PullRequestService;
 import java.time.Clock;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * may use it; for non-members the project does not exist. Calls to GitHub run outside of
  * transactions; the write afterwards locks the connection and rechecks its generation, so a
  * disconnect or token change that happened in between wins and the stale write is rejected.
+ * Connecting, replacing a token and requesting a sync wake the {@link GithubSync} after committing.
  */
 @Service
 @RequiredArgsConstructor
@@ -30,6 +32,7 @@ public class GithubConnectionService {
     private final TokenCipher cipher;
     private final ProjectService projectService;
     private final PullRequestService pullRequestService;
+    private final GithubSync sync;
     private final TransactionTemplate transactions;
     private final Clock clock;
 
@@ -38,7 +41,7 @@ public class GithubConnectionService {
     public RepositoriesView list(Actor actor, String projectKey) {
         long projectId = requireAdmin(actor, projectKey);
         return new RepositoriesView(cipher.configured(), connections.findByProjectIdOrderByRepositoryAsc(projectId)
-                .stream().map(GithubConnectionService::toView).toList());
+                .stream().map(this::toView).toList());
     }
 
     /** Checks that the token can read the repository, without storing anything. */
@@ -54,12 +57,15 @@ public class GithubConnectionService {
     public ConnectResult connect(Actor actor, String projectKey, ConnectRepositoryCommand command) {
         long projectId = requireAdmin(actor, projectKey);
         GithubClient.Repository repository = probe(command.repository(), command.token());
+        ConnectResult result;
         try {
-            return transactions.execute(status -> store(projectId, repository, command.token()));
+            result = transactions.execute(status -> store(projectId, repository, command.token()));
         } catch (DataIntegrityViolationException e) {
             // a concurrent request connected the same repository first
             throw new ConflictException("Repository " + repository.fullName() + " is already connected");
         }
+        sync.wake();
+        return result;
     }
 
     /**
@@ -79,7 +85,7 @@ public class GithubConnectionService {
         if (repository.id() != repositoryId) {
             throw translate(ErrorCode.IDENTITY);
         }
-        return transactions.execute(status -> {
+        ConnectionView replaced = transactions.execute(status -> {
             GithubConnectionEntity connection = connections.findLocked(id, projectId).orElseThrow(() -> notFound(id));
             if (connection.getGeneration() != generation || !connection.isConnected()) {
                 throw new ConflictException("The connection was changed concurrently, please retry");
@@ -89,6 +95,31 @@ public class GithubConnectionService {
             storeToken(connection, command.token());
             return toView(connection);
         });
+        sync.wake();
+        return replaced;
+    }
+
+    /**
+     * Makes the connection due now, also when it is paused or backing off, but not before a rate
+     * limit deadline of GitHub. A sync that is already running counts as the requested one.
+     */
+    public void requestSync(Actor actor, String projectKey, long id) {
+        long projectId = requireAdmin(actor, projectKey);
+        if (!cipher.configured()) {
+            throw translate(ErrorCode.KEY);
+        }
+        transactions.executeWithoutResult(status -> {
+            GithubConnectionEntity connection = connections.findLocked(id, projectId).orElseThrow(() -> notFound(id));
+            if (!connection.isConnected()) {
+                throw new ConflictException("The repository is disconnected, connect it again instead");
+            }
+            Instant now = clock.instant();
+            Instant next = connection.getNextAttemptAt();
+            if (connection.getErrorCode() != ErrorCode.RATE_LIMIT || next == null || !next.isAfter(now)) {
+                connection.setNextAttemptAt(now);
+            }
+        });
+        sync.wake();
     }
 
     /**
@@ -189,10 +220,12 @@ public class GithubConnectionService {
         return new NotFoundException("Repository connection " + id + " not found");
     }
 
-    private static ConnectionView toView(GithubConnectionEntity connection) {
+    private ConnectionView toView(GithubConnectionEntity connection) {
         ConnectionState state;
         if (!connection.isConnected()) {
             state = ConnectionState.DISCONNECTED;
+        } else if (sync.isRunning(connection.getId())) {
+            state = ConnectionState.SYNCING;
         } else if (connection.getErrorCode() != null) {
             state = ConnectionState.ERROR;
         } else if (connection.getBaselineAt() == null) {

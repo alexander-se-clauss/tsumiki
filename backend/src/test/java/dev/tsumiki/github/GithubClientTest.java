@@ -14,11 +14,16 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.io.IOException;
 import java.net.URI;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -31,10 +36,11 @@ class GithubClientTest {
 
     private static final String TOKEN = "github_pat_secret";
     private static final String REPOSITORY = "https://api.github.com/repos/Acme/App";
+    private static final Instant NOW = Instant.parse("2026-12-14T12:00:00Z");
 
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-    private final GithubClient client = new GithubClient(builder);
+    private final GithubClient client = new GithubClient(builder, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void probesMetadataPullRequestsAndChecksOnGithubWithTheToken() {
@@ -47,6 +53,43 @@ class GithubClientTest {
 
         assertThat(client.probe("Acme/App", TOKEN)).isEqualTo(new GithubClient.Repository(42, "acme/app", "release/1"));
         server.verify();
+    }
+
+    @Test
+    void readsAPageOfPullRequestsWithGithubTimeAndWhetherMoreFollow() {
+        HttpHeaders headers = new HttpHeaders();
+        // the next page is requested by number, never through the URL GitHub sends
+        headers.add(HttpHeaders.LINK, "<https://evil.example/?page=3>; rel=\"next\", <https://api.github.com/x>; rel=\"last\"");
+        headers.add(HttpHeaders.DATE, "Mon, 14 Dec 2026 11:59:30 GMT");
+        expect(REPOSITORY + "/pulls?state=all&sort=updated&direction=desc&per_page=100&page=2").andRespond(withSuccess("""
+                [{"number":12,"title":"APP-1 Fix","state":"closed","draft":false,"merged_at":"2026-12-14T11:00:00Z",
+                  "updated_at":"2026-12-14T11:05:00Z","head":{"ref":"app-1","sha":"abc","repo":null},
+                  "base":{"ref":"main","sha":"def"},"body":"ignored"}]""", MediaType.APPLICATION_JSON).headers(headers));
+        expect(REPOSITORY + "/pulls?state=all&sort=updated&direction=desc&per_page=100&page=3")
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        assertThat(client.pullRequests("Acme/App", TOKEN, 2)).isEqualTo(new GithubClient.PullRequestPage(
+                List.of(new GithubClient.PullRequest(12, "APP-1 Fix", "closed", false,
+                        new GithubClient.Ref("app-1", "abc"), new GithubClient.Ref("main", "def"),
+                        Instant.parse("2026-12-14T11:05:00Z"), Instant.parse("2026-12-14T11:00:00Z"))),
+                false, Instant.parse("2026-12-14T11:59:30Z")));
+        assertThat(client.pullRequests("Acme/App", TOKEN, 3)).satisfies(page -> {
+            assertThat(page.last()).isTrue();
+            assertThat(page.serverTime()).isEqualTo(NOW);
+        });
+        server.verify();
+    }
+
+    @Test
+    void rateLimitsCarryGithubsDeadline() {
+        expect(REPOSITORY).andRespond(withStatus(HttpStatus.FORBIDDEN)
+                .header("x-ratelimit-remaining", "0").header("x-ratelimit-reset", "1797250000"));
+        expect(REPOSITORY).andRespond(withTooManyRequests().header(HttpHeaders.RETRY_AFTER, "120"));
+
+        assertThatThrownBy(() -> client.repository("Acme/App", TOKEN)).isInstanceOfSatisfying(GithubException.class,
+                e -> assertThat(e.retryAt()).isEqualTo(Instant.ofEpochSecond(1797250000)));
+        assertThatThrownBy(() -> client.repository("Acme/App", TOKEN)).isInstanceOfSatisfying(GithubException.class,
+                e -> assertThat(e.retryAt()).isEqualTo(NOW.plusSeconds(120)));
     }
 
     @ParameterizedTest

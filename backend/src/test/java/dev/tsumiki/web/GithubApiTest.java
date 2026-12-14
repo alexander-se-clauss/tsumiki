@@ -50,13 +50,15 @@ class GithubApiTest extends ApiTestSupport {
         mvc.perform(login("member").send(get(REPOSITORIES))).andExpect(status().isForbidden());
         mvc.perform(bearer(get(REPOSITORIES), token(agent))).andExpect(status().isForbidden());
         mvc.perform(login("outsider").send(get(REPOSITORIES))).andExpect(status().isNotFound());
+        mvc.perform(login("member").send(post(REPOSITORIES + "/" + connectionId + "/sync"))).andExpect(status().isForbidden());
+        mvc.perform(login("outsider").send(post(REPOSITORIES + "/" + connectionId + "/sync"))).andExpect(status().isNotFound());
         Browser admin = login("root");
         mvc.perform(admin.send(delete(REPOSITORIES + "/" + foreign))).andExpect(status().isNotFound());
         mvc.perform(delete(REPOSITORIES + "/" + connectionId).session(admin.session())).andExpect(status().isForbidden());
     }
 
     @Test
-    void listingAndDisconnectWorkWithoutAKeyWhileConnectingIsUnavailable() throws Exception {
+    void listingAndDisconnectWorkWithoutAKeyWhileConnectingAndSyncingAreUnavailable() throws Exception {
         human("root", true);
         Browser admin = login("root");
 
@@ -73,6 +75,7 @@ class GithubApiTest extends ApiTestSupport {
         mvc.perform(admin.send(post(REPOSITORIES)).content(body("acme/zoo", TOKEN)))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(content().string(not(containsString(TOKEN))));
+        mvc.perform(admin.send(post(REPOSITORIES + "/" + connectionId + "/sync"))).andExpect(status().isServiceUnavailable());
 
         mvc.perform(admin.send(delete(REPOSITORIES + "/" + connectionId))).andExpect(status().isNoContent());
         mvc.perform(admin.send(get(REPOSITORIES)))

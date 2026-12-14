@@ -17,10 +17,12 @@ import {
 } from '@mui/material'
 import { useState, type FormEvent } from 'react'
 import {
+  listPolling,
   problemOf,
   sendSecret,
   useDisconnectRepositoryMutation,
   useListRepositoriesQuery,
+  useSyncRepositoryMutation,
   type ConnectionView,
   type TestedRepositoryView,
 } from '../../api/api'
@@ -56,10 +58,11 @@ type OpenDialog =
   | { kind: 'token'; connection: ConnectionView }
   | { kind: 'disconnect'; connection: ConnectionView }
 
-/** Admin only: connected GitHub repositories with their sync status, connect, replace token,
- * disconnect and reconnect. Tokens are sent with `sendSecret`, never through the store. */
+/** Admin only: connected GitHub repositories with their sync status, sync now, connect, replace
+ * token, disconnect and reconnect. Tokens are sent with `sendSecret`, never through the store. */
 export function GithubRepositories({ projectKey }: { projectKey: string }) {
-  const { data, error, refetch } = useListRepositoriesQuery({ key: projectKey })
+  const { data, error, refetch } = useListRepositoriesQuery({ key: projectKey }, listPolling)
+  const [syncRepository, sync] = useSyncRepositoryMutation()
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const close = () => setDialog(null)
   const saved = () => {
@@ -82,6 +85,7 @@ export function GithubRepositories({ projectKey }: { projectKey: string }) {
         <LoadingSkeleton />
       ) : (
         <Stack spacing={2}>
+          <ErrorAlert error={sync.error} />
           {!configured && (
             <Alert severity="warning">
               The server has no GitHub encryption key, so tokens cannot be stored. Set{' '}
@@ -98,6 +102,14 @@ export function GithubRepositories({ projectKey }: { projectKey: string }) {
                   <ListItem key={c.id} divider sx={{ gap: 2, alignItems: 'flex-start' }}>
                     <ConnectionStatus connection={c} />
                     <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+                      <Button
+                        size="small"
+                        disabled={!configured || c.state === 'DISCONNECTED' || c.state === 'SYNCING'}
+                        loading={sync.isLoading && sync.originalArgs?.id === c.id}
+                        onClick={() => syncRepository({ key: projectKey, id: c.id })}
+                      >
+                        Sync now
+                      </Button>
                       {c.state === 'DISCONNECTED' ? (
                         <Button
                           size="small"

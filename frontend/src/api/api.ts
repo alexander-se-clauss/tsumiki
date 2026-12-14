@@ -24,6 +24,7 @@ generatedApi.enhanceEndpoints({
     // Connecting and replacing a token go through sendSecret; the screen refetches the list.
     listRepositories: { providesTags: ['Repository'] },
     disconnectRepository: { invalidatesTags: ['Repository'] },
+    syncRepository: { invalidatesTags: ['Repository'] },
     listTickets: { providesTags: ['Ticket'] },
     listEpics: { providesTags: ['Ticket'] },
     getTicket: { providesTags: ['Ticket'] },
