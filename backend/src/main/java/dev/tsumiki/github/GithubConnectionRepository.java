@@ -1,6 +1,7 @@
 package dev.tsumiki.github;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -24,4 +25,10 @@ interface GithubConnectionRepository extends JpaRepository<GithubConnectionEntit
             select c from GithubConnectionEntity c
             where c.projectId = :projectId and (c.repositoryId = :repositoryId or lower(c.repository) = lower(:repository))""")
     List<GithubConnectionEntity> findLockedMatching(long projectId, long repositoryId, String repository);
+
+    /** Connected connections whose next attempt is due, longest waiting first. */
+    @Query("""
+            select c.id from GithubConnectionEntity c
+            where c.tokenCiphertext is not null and c.nextAttemptAt <= :now order by c.nextAttemptAt, c.id""")
+    List<Long> findDueIds(Instant now);
 }

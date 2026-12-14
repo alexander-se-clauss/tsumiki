@@ -59,6 +59,13 @@ class GithubController {
         return githubService.replaceToken(actor, key, id, body);
     }
 
+    /** Starts a sync of the repository soon; 202 also when one is already queued or running. */
+    @PostMapping("/{id}/sync")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void syncRepository(@AuthenticationPrincipal Actor actor, @PathVariable String key, @PathVariable long id) {
+        githubService.requestSync(actor, key, id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void disconnectRepository(@AuthenticationPrincipal Actor actor, @PathVariable String key, @PathVariable long id) {

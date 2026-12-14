@@ -111,7 +111,41 @@ describe('GitHub repositories in project settings', () => {
     expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'GitHub repositories' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Connect repository' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sync now' })).not.toBeInTheDocument()
     expect(listed).toBe(false)
+  })
+
+  it('requests a sync and shows it pending until the list reports it running', async () => {
+    let repositories = [
+      connection(),
+      connection({ id: 2, repository: 'acme/old', state: 'DISCONNECTED', nextAttemptAt: null }),
+    ]
+    let accept = () => {}
+    server.use(
+      ...projectHandlers(),
+      http.get('/api/users', () => HttpResponse.json([])),
+      http.get(REPOS, () => HttpResponse.json({ configured: true, repositories })),
+      http.post(`${REPOS}/1/sync`, async () => {
+        await new Promise<void>((resolve) => (accept = resolve))
+        repositories = [connection({ state: 'SYNCING' }), repositories[1]]
+        return new HttpResponse(null, { status: 202 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/p/APP/settings')
+
+    const list = await screen.findByRole('list', { name: 'GitHub repositories' })
+    const [connected, disconnected] = within(list).getAllByRole('listitem')
+    expect(within(disconnected).getByRole('button', { name: 'Sync now' })).toBeDisabled()
+
+    await user.click(within(connected).getByRole('button', { name: 'Sync now' }))
+    await waitFor(() =>
+      expect(within(connected).getByRole('button', { name: /Sync now/ })).toBeDisabled(),
+    )
+    accept()
+    expect(await within(connected).findByText('Syncing')).toBeInTheDocument()
+    expect(within(connected).getByRole('button', { name: 'Sync now' })).toBeDisabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('shows state, last success, error and next attempt of each repository', async () => {

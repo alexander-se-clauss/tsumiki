@@ -92,6 +92,12 @@ const injectedRtkApi = api.injectEndpoints({
         method: 'DELETE',
       }),
     }),
+    syncRepository: build.mutation<SyncRepositoryApiResponse, SyncRepositoryApiArg>({
+      query: (queryArg) => ({
+        url: `/api/projects/${queryArg.key}/github/repositories/${queryArg.id}/sync`,
+        method: 'POST',
+      }),
+    }),
     replaceRepositoryToken: build.mutation<
       ReplaceRepositoryTokenApiResponse,
       ReplaceRepositoryTokenApiArg
@@ -320,6 +326,11 @@ export type TestRepositoryApiArg = {
 }
 export type DisconnectRepositoryApiResponse = unknown
 export type DisconnectRepositoryApiArg = {
+  key: string
+  id: number
+}
+export type SyncRepositoryApiResponse = unknown
+export type SyncRepositoryApiArg = {
   key: string
   id: number
 }
@@ -703,6 +714,7 @@ export const {
   useConnectRepositoryMutation,
   useTestRepositoryMutation,
   useDisconnectRepositoryMutation,
+  useSyncRepositoryMutation,
   useReplaceRepositoryTokenMutation,
   useListMembersQuery,
   useRemoveMemberMutation,

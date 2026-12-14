@@ -182,11 +182,12 @@ and management, including token creation. It appears in comment author reference
 | POST /repositories/test | `{repository, token}` | 200 `{repository}` after read probes, no persistence |
 | POST /repositories | `{repository, token}` | 201 ConnectionView or 200 on reconnect |
 | PUT /repositories/{id}/token | `{token}` | 200 ConnectionView after validating the same active repository |
-| POST /repositories/{id}/sync | — | 202 queued or already running |
+| POST /repositories/{id}/sync | — | 202 queued or already running; 409 disconnected, 503 without a usable key |
 | DELETE /repositories/{id} | — | 204 disconnect, retain history |
 
 `ConnectionView` contains local `id`, canonical `repository`, `state`
-(DISCONNECTED, IMPORTING, CONNECTED, SYNCING, ERROR), nullable `lastSuccessAt`,
+(DISCONNECTED, SYNCING while a run is in progress, else ERROR, IMPORTING until the
+first full import completes, CONNECTED), nullable `lastSuccessAt`,
 `nextAttemptAt` and `errorCode` (CREDENTIALS, ACCESS, RATE_LIMIT, NETWORK,
 UPSTREAM, KEY or IDENTITY). Use UTC instants. `configured` indicates a usable
 server key. Never expose token material or upstream error bodies.
@@ -204,7 +205,9 @@ Listing and disconnect still work without a key. Connect, reconnect and token
 replacement make the connection due at once (`nextAttemptAt` = now). The write after
 the GitHub check locks the row and rechecks its generation; a concurrent disconnect
 or replacement wins with 409. On reconnect mark retained
-snapshots connected again after successful import.
+snapshots connected again after successful import. Manual sync makes the connection
+due now, also when it is paused or backing off, except before a pending GitHub rate
+limit deadline.
 
 ## GitHub synchronization
 
@@ -215,8 +218,13 @@ snapshots connected again after successful import.
    after crossing the prior successful scan's start time, including equal
    timestamps. Use GitHub server time and overlap a timestamp boundary.
    Repeat incomplete scans safely. Advance the cursor only on complete scans.
-   The first successful full import sets the automation baseline to completion
-   time. Restart keeps both timestamps. Retry failures per [architecture](../architecture.md).
+   The cursor is GitHub's `Date` of the scan's first response. The first
+   successful full import sets the automation baseline to completion time (the
+   `Date` of its last response). Restart keeps both timestamps. A successful run
+   makes the connection due again after 60 seconds. Retry failures per
+   [architecture](../architecture.md): rate limits, network and server errors back
+   off; rejected tokens, missing access, an unusable key and a changed repository ID
+   pause until the token is replaced or a sync is requested.
 2. Map non-null `merged_at` to MERGED, otherwise use OPEN or CLOSED. Read
    title, draft, number, head.ref, head.sha, base.ref and updated_at. Extract
    distinct case-insensitive `\b[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8}\b`
