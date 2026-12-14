@@ -31,6 +31,16 @@ function serializeParams(params: Record<string, unknown>): string {
   return search.toString()
 }
 
+/** Makes sure the CSRF token cookie exists and returns it. The server sets the cookie on every
+ * API response, but a fresh login page (or one right after logout, which removes the token) has
+ * not made a request yet: fetch it first. */
+async function ensureCsrfToken(): Promise<string | undefined> {
+  if (!csrfToken()) {
+    await fetch(`${origin}/api/auth/me`, { credentials: 'include' })
+  }
+  return csrfToken()
+}
+
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: origin,
   credentials: 'include',
@@ -40,12 +50,7 @@ const rawBaseQuery = fetchBaseQuery({
     if (SAFE_METHODS.includes(method)) {
       return headers
     }
-    // The server sets the token cookie on every API response, but a fresh login page (or one
-    // right after logout, which removes the token) has not made a request yet: fetch it first.
-    if (!csrfToken()) {
-      await fetch(`${origin}/api/auth/me`, { credentials: 'include' })
-    }
-    const token = csrfToken()
+    const token = await ensureCsrfToken()
     if (token) {
       headers.set('X-XSRF-TOKEN', token)
     }
@@ -74,6 +79,35 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery,
-  tagTypes: ['Me', 'User', 'Project', 'Member', 'Ticket', 'Comment', 'Sprint'],
+  tagTypes: ['Me', 'User', 'Project', 'Member', 'Ticket', 'Comment', 'Sprint', 'Repository'],
   endpoints: () => ({}),
 })
+
+/** Sends a request whose body holds a secret (a GitHub token) with the session cookie and the
+ * CSRF header, but outside RTK Query: mutations keep their arguments in the store, so the
+ * secret would stay in the Redux state and action log. Errors have the shape of RTK Query
+ * errors, for `ErrorAlert`. */
+export async function sendSecret<T>(
+  method: 'POST' | 'PUT',
+  url: string,
+  body: unknown,
+): Promise<{ data: T; error?: undefined } | { data?: undefined; error: FetchBaseQueryError }> {
+  try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    const token = await ensureCsrfToken()
+    if (token) {
+      headers['X-XSRF-TOKEN'] = token
+    }
+    const response = await fetch(`${origin}${url}`, {
+      method,
+      credentials: 'include',
+      headers,
+      body: JSON.stringify(body),
+    })
+    // Error bodies are problem details; an empty or non-JSON body leaves only the status.
+    const data: unknown = await response.json().catch(() => undefined)
+    return response.ok ? { data: data as T } : { error: { status: response.status, data } }
+  } catch {
+    return { error: { status: 'FETCH_ERROR', error: 'Server not reachable' } }
+  }
+}

@@ -35,8 +35,10 @@ import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PageHeader } from '../../components/PageHeader'
 import { UserLabel } from '../../components/UserLabel'
+import { GithubRepositories } from './GithubRepositories'
 
-/** Project name and description, members, and (for admins) deleting the project. */
+/** Project name and description, members, and (for admins) GitHub repositories and deleting
+ * the project. */
 export function SettingsTab({ project }: { project: ProjectView }) {
   const { data: me } = useMeQuery()
   return (
@@ -44,6 +46,7 @@ export function SettingsTab({ project }: { project: ProjectView }) {
       <PageHeader title="Settings" />
       <ProjectForm project={project} />
       <Members projectKey={project.key} />
+      {me?.admin && <GithubRepositories projectKey={project.key} />}
       {me?.admin && <DeleteProject projectKey={project.key} />}
     </Stack>
   )

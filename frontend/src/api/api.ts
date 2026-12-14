@@ -21,6 +21,9 @@ generatedApi.enhanceEndpoints({
     listMembers: { providesTags: ['Member'] },
     addMember: { invalidatesTags: ['Member'] },
     removeMember: { invalidatesTags: ['Member'] },
+    // Connecting and replacing a token go through sendSecret; the screen refetches the list.
+    listRepositories: { providesTags: ['Repository'] },
+    disconnectRepository: { invalidatesTags: ['Repository'] },
     listTickets: { providesTags: ['Ticket'] },
     listEpics: { providesTags: ['Ticket'] },
     getTicket: { providesTags: ['Ticket'] },
@@ -48,6 +51,7 @@ generatedApi.enhanceEndpoints({
 })
 
 export * from './generated'
+export { sendSecret } from './baseApi'
 
 // The code generator exports no lazy hooks; the search field fetches a result on Enter.
 export const useLazyListTicketsQuery = generatedApi.endpoints.listTickets.useLazyQuery
