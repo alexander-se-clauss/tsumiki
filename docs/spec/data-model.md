@@ -1,6 +1,6 @@
 # Data model
 
-PostgreSQL schema for Flyway migration `V1__init.sql`. Entity and column names must match this file.
+PostgreSQL base schema for Flyway migration `V1__init.sql`. Entity and column names must match this file.
 
 ```sql
 create table app_user (
@@ -94,6 +94,76 @@ create table comment (
 );
 create index ix_comment_ticket on comment (ticket_id, created_at);
 ```
+
+## GitHub additions
+
+Use new Flyway migrations in dependency order. DEMO-43 adds the author flag,
+PR snapshots and links. DEMO-53 adds the connection table. IDs from GitHub
+are scoped by project so two connections never share mutable snapshots.
+
+```sql
+alter table app_user add column github_author boolean not null default false;
+alter table app_user add constraint chk_github_author check
+  (not github_author or (type = 'AGENT' and not active and not admin and password_hash is null));
+create unique index uq_github_author on app_user (github_author) where github_author;
+
+create table pull_request (
+  id bigint generated always as identity primary key,
+  project_id bigint not null references project(id) on delete cascade,
+  repository_id bigint not null,
+  repository text not null,
+  number bigint not null check (number > 0),
+  title text not null,
+  state text not null check (state in ('OPEN','CLOSED','MERGED')),
+  draft boolean not null,
+  head_ref text not null,
+  base_ref text not null,
+  head_sha text not null,
+  checks text not null check (checks in ('NONE','PENDING','SUCCESS','FAILURE')),
+  disconnected boolean not null default false,
+  updated_at timestamptz not null,
+  merged_at timestamptz,
+  unique (project_id, repository_id, number)
+);
+
+create table ticket_pull_request (
+  ticket_id bigint not null references ticket(id) on delete cascade,
+  pull_request_id bigint not null references pull_request(id) on delete cascade,
+  primary key (ticket_id, pull_request_id)
+);
+create index ix_link_pr on ticket_pull_request (pull_request_id);
+
+create table github_connection (
+  id bigint generated always as identity primary key,
+  project_id bigint not null references project(id) on delete cascade,
+  repository_id bigint not null,
+  repository text not null,
+  token_ciphertext bytea,
+  nonce bytea,
+  generation bigint not null default 1,
+  baseline_at timestamptz,
+  cursor_at timestamptz,
+  last_success_at timestamptz,
+  next_attempt_at timestamptz,
+  failures integer not null default 0,
+  error_code text,
+  unique (project_id, repository_id),
+  check ((token_ciphertext is null and nonce is null) or
+         (token_ciphertext is not null and nonce is not null and octet_length(nonce) = 12))
+);
+create unique index uq_project_repository on github_connection (project_id, lower(repository));
+```
+
+- The singleton author has display name GitHub and a generated unused login.
+  Identify it by flag, never by login. Hide it from user lists and reject user
+  edits, token issuance, membership and assignment. Keep author references readable.
+- Repository ID is GitHub's numeric ID. Store canonical full name and derive
+  the HTTPS PR URL. PR timestamps come from GitHub. Links require equal project
+  IDs. Add links once and retain them through renames and disconnection.
+- A null ciphertext means disconnected. Erase both secret fields and cancel
+  scheduling on disconnect. Increment generation on disconnect, reconnect and
+  rotation. Reconnect reuses the row and clears baseline and cursor. Rotation
+  preserves both. A null baseline requires a full import. See [sync rules](api.md#github-synchronization).
 
 ## Rules not expressible in SQL (enforced in services)
 

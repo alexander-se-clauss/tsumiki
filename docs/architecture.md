@@ -54,6 +54,7 @@ ticket/    TicketService, CommentService, views, commands; entities + repositori
 sprint/    SprintService; entity + repository (package-private)
 web/       REST controllers, request DTOs, exception handler, SPA forwarding
 mcp/       MCP tools in plain Java; mcp/adapter/ wires them into the MCP SDK (optional, switch: tsumiki.mcp.enabled)
+github/    repository connections, credential encryption, outbound REST client and polling jobs
 seed/      demo data for local development, only with the `dev` profile (public services only)
 ```
 
@@ -74,7 +75,7 @@ seed/      demo data for local development, only with the `dev` profile (public 
 ### Authorization model
 
 - Admin (`admin = true`, humans only): manage users, delete projects, see all projects, full member rights in every project.
-- Project member: full access to everything in the project.
+- Project member: full project access except admin-only repository configuration and sync controls.
 - Everyone else: no access. Resources of projects the actor cannot see answer **404**, not 403.
 - Assignees must be active members of the ticket's project.
 
@@ -85,6 +86,41 @@ seed/      demo data for local development, only with the `dev` profile (public 
 - Both paths yield the same `Actor`. `/api/**` and `/mcp/**` require authentication; unauthenticated requests get a JSON 401, never a redirect. `/mcp/**` accepts bearer tokens only (sessions are ignored there), so it is exempt from CSRF.
 - Passwords: BCrypt, minimum length 8.
 - First start: an admin is created from `TSUMIKI_ADMIN_LOGIN` and `TSUMIKI_ADMIN_PASSWORD` if the user table is empty.
+
+### GitHub polling (DEMO-41)
+
+- Treat `github` as a feature with a private outbound client. `web` calls its public
+  admin service. `github` calls public `project`, `ticket` and `user` services.
+  Add it to the ArchUnit feature rules and prohibit reverse dependencies from
+  those three features. Keep HTTP payloads, scheduling and secrets inside
+  `github`. Ticket reads use local PR snapshots only. No new dependencies.
+- Use normal session security and CSRF. Check admin rights and project ownership
+  before any remote call. Only accept owner/name segments. Build paths under
+  `https://api.github.com` with Spring RestClient, bounded timeouts and no
+  redirects. Send bearer credentials only to that origin. Construct pagination
+  locally. Validate repository identity on every run. Use a fine-grained PAT
+  restricted to the repository with Metadata, Pull requests and Checks read access.
+- `TSUMIKI_GITHUB_ENCRYPTION_KEY` is a Base64-encoded random 32-byte key kept
+  outside the database and backed up separately. Use JCA AES-256-GCM, a fresh
+  random 12-byte nonce per write, 128-bit tag and project ID plus GitHub repository
+  ID as authenticated data. Never log tokens, headers, raw responses or secret
+  DTOs. Missing or invalid key disables credential use and polling without
+  breaking startup or history. Decryption failure pauses that connection until
+  recovery or replacement. Never silently generate a replacement key.
+- The GitHub author is an internal identity only. Create it lazily after admin
+  bootstrap. Never grant admin rights, project membership, login or API tokens.
+  Only the internal sync path can request its attribution. Scope writes by
+  connection and project, recheck the active connection generation under lock
+  in each write transaction, then use the normal ticket status and audit logic.
+  Never accept an author or arbitrary ticket status from GitHub.
+- Spring scheduling scans due connections at startup and at least every minute.
+  Wake it on connect, reconnect, token replacement and manual sync. Serialize
+  work per connection, coalesce requests and keep HTTP outside transactions.
+  Disconnect invalidates queued and in-flight work before further writes.
+  Retry transient failures after 1, 2, 4, 8 then 15 minutes maximum. Respect
+  longer GitHub Retry-After or rate reset deadlines even for manual requests.
+  Pause invalid credentials until corrected. Keep prior data and expose only
+  sanitized error categories. Reset backoff on success. See the [sync contract](spec/api.md#github-synchronization).
 
 ### Concurrency and ordering
 
@@ -138,6 +174,7 @@ frontend/src/
 | Free status transitions | Simple and robust for agents, rules can be added later |
 | One assignee | Keeps ownership clear and the model simple |
 | Spring Boot 4 instead of 3 | 3.5 left OSS support in mid-2026 |
+| Outbound GitHub polling | Local installations catch up after downtime without a public endpoint or relay |
 | Polling instead of websockets | Enough for the use case, far less complexity |
 | Session for humans, bearer token for agents | Standard, simple, no JWT handling |
 | MCP as isolated adapter | Replaceable and extendable without touching the core |

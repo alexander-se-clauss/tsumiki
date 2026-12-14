@@ -39,10 +39,12 @@ Base path `/api`, JSON. Humans use the session cookie, agents use `Authorization
 { "key": "APP-42", "type": "TASK", "title": "...", "status": "ANALYSIS", "priority": "MEDIUM",
   "assignee": UserRef | null, "epic": { "key": "APP-7", "title": "..." } | null,
   "sprintId": 5 | null, "sortOrder": 3000.0, "version": 4, "updatedAt": "...",
+  "pullRequestState": "OPEN" | "MERGED" | "CLOSED" | null,
   "checklist": { "done": 3, "total": 7 } | null /* task list items (- [ ] / - [x]) of the description outside code fences, null without items */ }
 
 // TicketDetail = TicketSummary + 
 { "description": "markdown", "reporter": UserRef, "createdAt": "...", "commentCount": 3,
+  "pullRequests": PullRequestView[],
   "progress": { "done": 2, "total": 5 } /* only for EPIC, else null */ }
 
 // CommentView
@@ -164,3 +166,84 @@ Completing or deleting a sprint moves tickets in the same way (see Sprints) and 
 ## Health
 
 `GET /actuator/health` (unauthenticated) for the container health check.
+
+## GitHub repositories
+
+All paths below are relative to `/api/projects/{key}/github`. Admin only, including
+test and manual sync. Use normal authentication and CSRF. Return 401 for anonymous
+requests, 404 for invisible projects or foreign IDs and 403 for visible projects
+without admin rights. The protected GitHub author is excluded from user lists
+and management, including token creation. It appears in comment author references.
+
+| Method and path | Request | Success |
+|---|---|---|
+| GET /repositories | — | 200 `{configured: boolean, repositories: ConnectionView[]}` including disconnected rows |
+| POST /repositories/test | `{repository, token}` | 200 `{repository}` after read probes, no persistence |
+| POST /repositories | `{repository, token}` | 201 ConnectionView or 200 on reconnect |
+| PUT /repositories/{id}/token | `{token}` | 200 ConnectionView after validating the same active repository |
+| POST /repositories/{id}/sync | — | 202 queued or already running |
+| DELETE /repositories/{id} | — | 204 disconnect, retain history |
+
+`ConnectionView` contains local `id`, canonical `repository`, `state`
+(DISCONNECTED, IMPORTING, CONNECTED, SYNCING, ERROR), nullable `lastSuccessAt`,
+`nextAttemptAt` and `errorCode` (CREDENTIALS, ACCESS, RATE_LIMIT, NETWORK,
+UPSTREAM, KEY or IDENTITY). Use UTC instants. `configured` indicates a usable
+server key. Never expose token material or upstream error bodies.
+
+Accept exactly two ASCII path segments (owner and repository, letters, digits,
+hyphen, underscore or dot, excluding dot segments). Reject blank tokens.
+Validate metadata, PR and Checks read access on test and again before saving.
+Reject invalid inputs or access with sanitized 400, duplicate active connection,
+identity mismatch or inactive sync/rotation with 409, unavailable key or transient
+upstream failure with 503. Failed validation preserves the prior connection.
+Listing and disconnect still work without a key. On reconnect mark retained
+snapshots connected again after successful import.
+
+## GitHub synchronization
+
+1. On connect or reconnect import every page of open, closed and merged PRs.
+   Read repository metadata for identity and default branch. Use GitHub REST
+   `GET /repos/{owner}/{repo}/pulls?state=all&sort=updated&direction=desc&per_page=100`.
+   Follow pagination through the last page. For incremental runs stop only
+   after crossing the prior successful scan's start time, including equal
+   timestamps. Use GitHub server time and overlap a timestamp boundary.
+   Repeat incomplete scans safely. Advance the cursor only on complete scans.
+   The first successful full import sets the automation baseline to completion
+   time. Restart keeps both timestamps. Retry failures per [architecture](../architecture.md).
+2. Map non-null `merged_at` to MERGED, otherwise use OPEN or CLOSED. Read
+   title, draft, number, head.ref, head.sha, base.ref and updated_at. Extract
+   distinct case-insensitive `\b[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8}\b`
+   matches from title and head.ref, uppercase with Locale.ROOT and ignore unknown
+   or other-project keys. Update existing snapshots even when no keys remain.
+   Ignore older snapshots. A new link logs exactly one SYSTEM comment
+   `Pull request linked: owner/repo#12`. Retain old links.
+3. On first observation of MERGED (including a PR created and merged between
+   polls), require a completed baseline, merged_at strictly after it, and
+   base.ref equal to the repository default branch. Use only keys in this
+   merged snapshot. For each matching ticket still in REVIEW, apply DONE via
+   normal status logic and log both `Status: REVIEW → DONE` and
+   `Pull request merged: owner/repo#12` as GitHub SYSTEM comments. Commit
+   snapshot, links and changes together. Never replay a merge on edits, retries
+   or later ticket changes. Trust GitHub merge permissions. Polling observes
+   title and default branch at discovery. Edits before the poll can obscure
+   their exact values at merge time.
+4. For linked PRs read all pages of `GET /repos/{owner}/{repo}/commits/{head_sha}/check-runs?filter=latest&per_page=100`.
+   Refresh open heads even when PR metadata is unchanged. Fetch on import,
+   head change and closure, and revisit pending closed heads until settled.
+   Share results for identical repository and SHA within a run. Discard stale
+   responses after head changes. Clear old results to NONE on a new SHA.
+   A failed fetch keeps the last same-SHA result and retries. No runs means
+   NONE. Any completed conclusion outside success, skipped or neutral means
+   FAILURE. Otherwise any unfinished run means PENDING, else SUCCESS.
+   This covers GitHub Checks only. Legacy commit statuses are outside scope.
+
+### Pull request views
+
+`PullRequestView` contains `repository` (owner/name), `number` (integer),
+`url` (https://github.com/{owner}/{repo}/pull/{number}), `title`, `state`
+(OPEN, MERGED or CLOSED), `draft` (boolean), `headRef`, `checks` (above),
+`disconnected` (boolean) and `updatedAt` (UTC instant). Show Draft only for
+open drafts. Return [] when empty. Order open first, then descending number,
+then repository ascending. Summary priority is OPEN > MERGED > CLOSED > null,
+including retained links. Load by ticket IDs in bulk, reusing detail rows for
+summaries. No GitHub calls on reads or per-ticket queries.
