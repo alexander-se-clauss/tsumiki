@@ -1,4 +1,5 @@
 import { Draggable, Droppable } from '@hello-pangea/dnd'
+import Merge from '@mui/icons-material/Merge'
 import { Box, Paper, Stack, Tooltip, Typography } from '@mui/material'
 import { useNavigate } from 'react-router'
 import type { TicketSummary } from '../../api/api'
@@ -68,8 +69,12 @@ export function BoardLane({ status, tickets }: { status: Status; tickets: Ticket
   )
 }
 
+const PR_COLORS = { OPEN: 'success.main', MERGED: '#8250df', CLOSED: 'text.secondary' }
+
 function BoardCard({ ticket, index }: { ticket: TicketSummary; index: number }) {
   const navigate = useNavigate()
+  const state = ticket.pullRequestState
+  const prLabel = state ? `Pull request: ${label(state)}` : undefined
   return (
     <Draggable draggableId={ticket.key} index={index}>
       {(provided, snapshot) => (
@@ -98,6 +103,11 @@ function BoardCard({ ticket, index }: { ticket: TicketSummary; index: number }) 
             <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
               <TicketKey ticketKey={ticket.key} />
             </Box>
+            {state && (
+              <Tooltip title={prLabel}>
+                <Merge titleAccess={prLabel} sx={{ fontSize: 18, color: PR_COLORS[state] }} />
+              </Tooltip>
+            )}
             <ChecklistProgress checklist={ticket.checklist} />
             <PriorityIcon priority={ticket.priority} />
             {ticket.assignee && (
