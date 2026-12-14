@@ -3311,6 +3311,49 @@
         },
         "required" : [ "createdAt", "description", "key", "name" ]
       },
+      "PullRequestState" : {
+        "type" : "string",
+        "enum" : [ "OPEN", "MERGED", "CLOSED" ]
+      },
+      "PullRequestView" : {
+        "type" : "object",
+        "properties" : {
+          "checks" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PENDING", "SUCCESS", "FAILURE" ]
+          },
+          "disconnected" : {
+            "type" : "boolean"
+          },
+          "draft" : {
+            "type" : "boolean"
+          },
+          "headRef" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "repository" : {
+            "type" : "string"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/PullRequestState"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "checks", "disconnected", "draft", "headRef", "number", "repository", "state", "title", "updatedAt", "url" ]
+      },
       "SprintView" : {
         "type" : "object",
         "properties" : {
@@ -3388,6 +3431,19 @@
               "type" : "null"
             } ]
           },
+          "pullRequestState" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/PullRequestState"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "pullRequests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PullRequestView"
+            }
+          },
           "reporter" : {
             "$ref" : "#/components/schemas/UserRef"
           },
@@ -3419,7 +3475,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "assignee", "checklist", "commentCount", "createdAt", "description", "epic", "key", "priority", "progress", "reporter", "sortOrder", "sprintId", "status", "title", "type", "updatedAt", "version" ]
+        "required" : [ "assignee", "checklist", "commentCount", "createdAt", "description", "epic", "key", "priority", "progress", "pullRequestState", "pullRequests", "reporter", "sortOrder", "sprintId", "status", "title", "type", "updatedAt", "version" ]
       },
       "TicketRef" : {
         "type" : "object",
@@ -3468,6 +3524,13 @@
             "type" : "string",
             "enum" : [ "LOW", "MEDIUM", "HIGH", "URGENT" ]
           },
+          "pullRequestState" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/PullRequestState"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "sortOrder" : {
             "type" : "number",
             "format" : "double"
@@ -3496,7 +3559,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "assignee", "checklist", "epic", "key", "priority", "sortOrder", "sprintId", "status", "title", "type", "updatedAt", "version" ]
+        "required" : [ "assignee", "checklist", "epic", "key", "priority", "pullRequestState", "sortOrder", "sprintId", "status", "title", "type", "updatedAt", "version" ]
       },
       "TokenView" : {
         "type" : "object",

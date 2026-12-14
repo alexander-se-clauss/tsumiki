@@ -10,6 +10,9 @@ import dev.tsumiki.common.UserType;
 import dev.tsumiki.project.ProjectService;
 import dev.tsumiki.project.UpdateProjectCommand;
 import dev.tsumiki.sprint.SprintState;
+import dev.tsumiki.ticket.PullRequestService;
+import dev.tsumiki.ticket.PullRequestSnapshot;
+import dev.tsumiki.ticket.PullRequestState;
 import dev.tsumiki.ticket.TicketType;
 import dev.tsumiki.user.CreateUserCommand;
 import dev.tsumiki.user.UpdateUserCommand;
@@ -25,6 +28,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -64,6 +68,9 @@ class McpApiTest {
     ApiTokenService tokenService;
 
     @Autowired
+    PullRequestService pullRequestService;
+
+    @Autowired
     JsonMapper json;
 
     long projectId;
@@ -71,6 +78,8 @@ class McpApiTest {
     long aliceId;
     long outsiderId;
     String botToken;
+    /** Set by tests that link pull requests, which create the GitHub author. */
+    long githubAuthorId;
 
     @BeforeEach
     void createProjectWithAgent() {
@@ -86,7 +95,7 @@ class McpApiTest {
 
     @AfterEach
     void cleanUp() {
-        data.deleteProjectAndUsers(projectId, botId, aliceId, outsiderId);
+        data.deleteProjectAndUsers(projectId, botId, aliceId, outsiderId, githubAuthorId);
     }
 
     @Test
@@ -105,8 +114,19 @@ class McpApiTest {
             assertThat(created.path("status").asString()).isEqualTo("DRAFT");
             assertThat(created.path("assignee").path("login").asString()).isEqualTo("mcp-bot");
             assertThat(created.path("epic").path("key").asString()).isEqualTo("MCP-1");
+            pullRequestService.upsert(projectId, new PullRequestSnapshot(1, "acme/app", 12, "MCP-2 Login form",
+                    PullRequestState.OPEN, true, "mcp-2-login", "main", "abc123", Instant.EPOCH, null));
+            githubAuthorId = userService.githubAuthor().id();
             JsonNode inEpic = result(call(client, "get_ticket", Map.of("key", "MCP-2")));
             assertThat(inEpic.path("epic").path("description").asString()).isEqualTo("Let users *in*");
+            assertThat(inEpic.path("epic").path("pullRequests").isArray()).isTrue();
+            assertThat(inEpic.path("epic").path("pullRequests").isEmpty()).isTrue();
+            assertThat(inEpic.path("epic").path("pullRequestState").isNull()).isTrue();
+            assertThat(inEpic.path("ticket").path("pullRequestState").asString()).isEqualTo("OPEN");
+            JsonNode pullRequest = inEpic.path("ticket").path("pullRequests").path(0);
+            assertThat(pullRequest.path("url").asString()).isEqualTo("https://github.com/acme/app/pull/12");
+            assertThat(pullRequest.path("draft").asBoolean()).isTrue();
+            assertThat(pullRequest.path("checks").asString()).isEqualTo("NONE");
             assertThat(inEpic.path("project").path("description").asString()).isEqualTo("Reviewer: mcp-alice");
 
             result(call(client, "update_ticket", Map.of("key", "MCP-2", "title", "Add login page", "epic", "none")));
@@ -135,8 +155,8 @@ class McpApiTest {
             assertThat(ticket.path("sprintId").asLong()).isEqualTo(sprintId);
             JsonNode comments = read.path("comments");
             assertThat(comments.valueStream().map(c -> c.path("body").asString()))
-                    .containsExactly("Epic: MCP-1 → none", "Status: DRAFT → IN_PROGRESS",
-                            "Assignee: mcp-bot → mcp-alice", "Moved to sprint \"Sprint\"", "Found the **root** cause");
+                    .containsExactly("Pull request linked: acme/app#12", "Epic: MCP-1 → none",
+                            "Status: DRAFT → IN_PROGRESS", "Assignee: mcp-bot → mcp-alice", "Moved to sprint \"Sprint\"", "Found the **root** cause");
             assertThat(error(call(client, "edit_comment",
                     Map.of("id", comments.path(0).path("id").asLong(), "body", "Changed"))))
                     .isEqualTo("System comments cannot be changed");

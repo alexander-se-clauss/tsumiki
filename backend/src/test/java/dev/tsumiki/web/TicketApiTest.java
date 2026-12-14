@@ -41,6 +41,8 @@ class TicketApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.sprintId").isEmpty())
                 .andExpect(jsonPath("$.version").value(0))
                 .andExpect(jsonPath("$.commentCount").value(0))
+                .andExpect(jsonPath("$.pullRequests.length()").value(0))
+                .andExpect(jsonPath("$.pullRequestState").isEmpty())
                 .andExpect(jsonPath("$.checklist.done").value(1))
                 .andExpect(jsonPath("$.checklist.total").value(2));
 
@@ -99,6 +101,8 @@ class TicketApiTest extends ApiTestSupport {
         mvc.perform(bearer(get("/api/projects/APP/tickets"), token)
                         .param("assignee", "me").param("status", "ANALYSIS", "IN_PROGRESS"))
                 .andExpect(jsonPath("$.items[0].key").value("APP-1"))
+                .andExpect(jsonPath("$.items[0].pullRequestState").isEmpty())
+                .andExpect(jsonPath("$.items[0].pullRequests").doesNotExist())
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(50))
                 .andExpect(jsonPath("$.total").value(1));

@@ -21,7 +21,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Users (humans and agents): creation, updates, listing, credentials. */
+/**
+ * Users (humans and agents): creation, updates, listing, credentials. The protected GitHub author
+ * does not exist for these methods, apart from {@link #findRefs} (it authors comments) and
+ * {@link #githubAuthor()}.
+ */
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -36,7 +40,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<UserView> list(boolean includeInactive) {
-        return users.findAll(Sort.by(Sort.Order.asc("login").ignoreCase())).stream()
+        return users.findByGithubAuthorFalse(Sort.by(Sort.Order.asc("login").ignoreCase())).stream()
                 .filter(user -> includeInactive || user.isActive())
                 .map(UserService::toView)
                 .toList();
@@ -44,18 +48,18 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public boolean hasUsers() {
-        return users.count() > 0;
+        return users.existsByGithubAuthorFalse();
     }
 
     @Transactional(readOnly = true)
     public Optional<UserView> findById(long id) {
-        return users.findById(id).map(UserService::toView);
+        return users.findByIdAndGithubAuthorFalse(id).map(UserService::toView);
     }
 
     /** The user with this login, ignoring case. */
     @Transactional(readOnly = true)
     public Optional<UserView> findByLogin(String login) {
-        return users.findByLoginIgnoreCase(login).map(UserService::toView);
+        return users.findByLoginIgnoreCaseAndGithubAuthorFalse(login).map(UserService::toView);
     }
 
     /** The users with these ids, sorted by login; unknown ids are skipped. */
@@ -71,7 +75,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public Map<Long, UserRef> findRefs(Collection<Long> ids) {
         return users.findAllById(ids).stream()
-                .map(user -> new UserRef(user.getId(), user.getLogin(), user.getName(), user.getType()))
+                .map(UserService::toRef)
                 .collect(Collectors.toMap(UserRef::id, Function.identity()));
     }
 
@@ -107,7 +111,8 @@ public class UserService {
     @Transactional
     public UserView update(Actor actor, long id, UpdateUserCommand command) {
         requireAdmin(actor);
-        UserEntity user = users.findById(id).orElseThrow(() -> new NotFoundException("User " + id + " not found"));
+        UserEntity user = users.findByIdAndGithubAuthorFalse(id)
+                .orElseThrow(() -> new NotFoundException("User " + id + " not found"));
         boolean self = user.getId() == actor.userId();
         if (self && Boolean.FALSE.equals(command.active())) {
             throw new ConflictException("You cannot deactivate yourself");
@@ -159,6 +164,19 @@ public class UserService {
         user.setPasswordHash(hash(newPassword, "newPassword"));
     }
 
+    /**
+     * For the GitHub sync only: the inactive agent that authors links and automatic changes,
+     * created on first use. It cannot log in, hold tokens, be a member or be managed.
+     */
+    @Transactional
+    public UserRef githubAuthor() {
+        UserEntity author = users.findByGithubAuthorTrue().orElseGet(() -> {
+            users.insertGithubAuthor();
+            return users.findByGithubAuthorTrue().orElseThrow();
+        });
+        return toRef(author);
+    }
+
     /** Creates a human admin without an actor; used once on first start. */
     @Transactional
     public void bootstrapAdmin(String login, String password) {
@@ -182,6 +200,10 @@ public class UserService {
         if (!actor.admin()) {
             throw new ForbiddenException("Only admins can manage users");
         }
+    }
+
+    private static UserRef toRef(UserEntity user) {
+        return new UserRef(user.getId(), user.getLogin(), user.getName(), user.getType());
     }
 
     private static UserView toView(UserEntity user) {
