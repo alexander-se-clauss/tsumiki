@@ -468,6 +468,19 @@ export type EpicRef = {
   key: string
   title: string
 }
+export type PullRequestState = 'OPEN' | 'MERGED' | 'CLOSED'
+export type PullRequestView = {
+  checks: 'NONE' | 'PENDING' | 'SUCCESS' | 'FAILURE'
+  disconnected: boolean
+  draft: boolean
+  headRef: string
+  number: number
+  repository: string
+  state: PullRequestState
+  title: string
+  updatedAt: string
+  url: string
+}
 export type TicketDetail = {
   assignee: UserRef | null
   checklist: Progress | null
@@ -478,6 +491,8 @@ export type TicketDetail = {
   key: string
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
   progress: Progress | null
+  pullRequestState: PullRequestState | null
+  pullRequests: PullRequestView[]
   reporter: UserRef
   sortOrder: number
   sprintId: number | null
@@ -507,6 +522,7 @@ export type TicketSummary = {
   epic: EpicRef | null
   key: string
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+  pullRequestState: PullRequestState | null
   sortOrder: number
   sprintId: number | null
   status: 'BACKLOG' | 'DRAFT' | 'ANALYSIS' | 'IN_PROGRESS' | 'REVIEW' | 'DONE'

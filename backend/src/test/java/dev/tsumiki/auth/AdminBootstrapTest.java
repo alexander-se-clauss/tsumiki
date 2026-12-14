@@ -31,4 +31,13 @@ class AdminBootstrapTest {
         assertThat(userService.checkCredentials("boss", "boss-password")).get()
                 .satisfies(boss -> assertThat(boss.admin()).isTrue());
     }
+
+    @Test
+    void createsAdminWhenOnlyTheGithubAuthorExists() {
+        userService.githubAuthor();
+
+        new AdminBootstrap(userService, "boss", "boss-password").run(new DefaultApplicationArguments());
+
+        assertThat(userService.checkCredentials("boss", "boss-password")).isPresent();
+    }
 }

@@ -49,6 +49,11 @@ class UserEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** Marks the protected GitHub author; only created by {@link UserRepository#insertGithubAuthor()}. */
+    @Column(name = "github_author", nullable = false, updatable = false)
+    @Setter(AccessLevel.NONE)
+    private boolean githubAuthor;
+
     UserEntity(String login, String name, UserType type, Instant createdAt) {
         this.login = login;
         this.name = name;

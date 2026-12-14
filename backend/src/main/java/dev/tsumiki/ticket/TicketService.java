@@ -52,6 +52,7 @@ public class TicketService {
 
     private final TicketRepository tickets;
     private final CommentRepository comments;
+    private final PullRequestService pullRequestService;
     private final TicketLookup lookup;
     private final ProjectService projectService;
     private final SprintService sprintService;
@@ -404,8 +405,13 @@ public class TicketService {
         return epicId == null ? NONE : TicketLookup.key(project, tickets.findById(epicId).orElseThrow());
     }
 
-    /** Summaries of tickets of one project, with assignees and epics loaded in one query each. */
+    /** Summaries of tickets of one project, with assignees, epics and pull requests loaded in one query each. */
     private List<TicketSummary> toSummaries(ProjectRef project, List<TicketEntity> page) {
+        return toSummaries(project, page, pullRequestService.viewsByTicketId(ids(page)));
+    }
+
+    private List<TicketSummary> toSummaries(ProjectRef project, List<TicketEntity> page,
+            Map<Long, List<PullRequestView>> pullRequests) {
         Map<Long, UserRef> users = userService.findRefs(
                 page.stream().map(TicketEntity::getAssigneeId).filter(Objects::nonNull).collect(Collectors.toSet()));
         Map<Long, EpicRef> epics = tickets.findAllById(
@@ -417,8 +423,13 @@ public class TicketService {
                 .map(ticket -> new TicketSummary(TicketLookup.key(project, ticket), ticket.getType(), ticket.getTitle(),
                         ticket.getStatus(), ticket.getPriority(), users.get(ticket.getAssigneeId()),
                         epics.get(ticket.getEpicId()), ticket.getSprintId(), ticket.getSortOrder(), ticket.getVersion(),
-                        ticket.getUpdatedAt(), Checklists.count(ticket.getDescription())))
+                        ticket.getUpdatedAt(), Checklists.count(ticket.getDescription()),
+                        PullRequestService.summaryState(pullRequests.getOrDefault(ticket.getId(), List.of()))))
                 .toList();
+    }
+
+    private static List<Long> ids(List<TicketEntity> list) {
+        return list.stream().map(TicketEntity::getId).toList();
     }
 
     private TicketDetail toDetail(ProjectRef project, TicketEntity ticket) {
@@ -435,10 +446,11 @@ public class TicketService {
         if (list.isEmpty()) {
             return List.of();
         }
-        List<TicketSummary> summaries = toSummaries(project, list);
+        Map<Long, List<PullRequestView>> pullRequests = pullRequestService.viewsByTicketId(ids(list));
+        List<TicketSummary> summaries = toSummaries(project, list, pullRequests);
         Map<Long, UserRef> reporters = userService.findRefs(
                 list.stream().map(TicketEntity::getReporterId).collect(Collectors.toSet()));
-        Map<Long, Long> commentCounts = comments.countByTicketIds(list.stream().map(TicketEntity::getId).toList())
+        Map<Long, Long> commentCounts = comments.countByTicketIds(ids(list))
                 .stream()
                 .collect(Collectors.toMap(CommentRepository.CommentCount::ticketId,
                         CommentRepository.CommentCount::count));
@@ -456,9 +468,10 @@ public class TicketService {
                     return new TicketDetail(summary.key(), summary.type(), summary.title(), summary.status(),
                             summary.priority(), summary.assignee(), summary.epic(), summary.sprintId(),
                             summary.sortOrder(), summary.version(), summary.updatedAt(), summary.checklist(),
-                            withDescription ? ticket.getDescription() : "", reporters.get(ticket.getReporterId()),
-                            ticket.getCreatedAt(), commentCounts.getOrDefault(ticket.getId(), 0L),
-                            progress(ticket, progress));
+                            summary.pullRequestState(), withDescription ? ticket.getDescription() : "",
+                            reporters.get(ticket.getReporterId()), ticket.getCreatedAt(),
+                            commentCounts.getOrDefault(ticket.getId(), 0L),
+                            pullRequests.getOrDefault(ticket.getId(), List.of()), progress(ticket, progress));
                 })
                 .toList();
     }

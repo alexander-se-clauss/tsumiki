@@ -13,6 +13,8 @@ interface TicketRepository extends JpaRepository<TicketEntity, Long>, JpaSpecifi
 
     Optional<TicketEntity> findByProjectIdAndNumber(long projectId, int number);
 
+    List<TicketEntity> findByProjectIdAndNumberIn(long projectId, Collection<Integer> numbers);
+
     /** The last ticket of a context. */
     Optional<TicketEntity> findFirstByProjectIdAndSprintIdOrderBySortOrderDesc(long projectId, Long sprintId);
 

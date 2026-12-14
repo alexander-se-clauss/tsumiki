@@ -26,6 +26,8 @@ export function ticket(overrides: Partial<TicketDetail> = {}): TicketDetail {
     progress: null,
     checklist: null,
     commentCount: 0,
+    pullRequests: [],
+    pullRequestState: null,
     sortOrder: 1000,
     version: 3,
     createdAt: '2026-12-08T10:00:00Z',
