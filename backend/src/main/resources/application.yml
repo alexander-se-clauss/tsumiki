@@ -40,3 +40,6 @@ springdoc:
 tsumiki:
   mcp:
     enabled: true
+  github:
+    # Base64-encoded 32-byte key for the GitHub tokens; without it GitHub connections are disabled
+    encryption-key: ${TSUMIKI_GITHUB_ENCRYPTION_KEY:}

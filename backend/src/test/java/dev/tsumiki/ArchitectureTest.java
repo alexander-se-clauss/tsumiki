@@ -43,9 +43,15 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule featuresDoNotDependOnAdapters = noClasses()
             .that().resideInAnyPackage("dev.tsumiki.common..", "dev.tsumiki.user..", "dev.tsumiki.auth..",
-                    "dev.tsumiki.project..", "dev.tsumiki.ticket..", "dev.tsumiki.sprint..")
+                    "dev.tsumiki.project..", "dev.tsumiki.ticket..", "dev.tsumiki.sprint..", "dev.tsumiki.github..")
             .should().dependOnClassesThat().resideInAnyPackage("dev.tsumiki.web..", "dev.tsumiki.mcp..")
             .allowEmptyShould(true);
+
+    /** GitHub uses the core features; only the web adapter uses GitHub. */
+    @ArchTest
+    static final ArchRule onlyTheWebAdapterDependsOnGithub = noClasses()
+            .that().resideOutsideOfPackages("dev.tsumiki.github..", "dev.tsumiki.web..")
+            .should().dependOnClassesThat().resideInAPackage("dev.tsumiki.github..");
 
     @ArchTest
     static final ArchRule entitiesAndRepositoriesStayInTheirFeature = noClasses()

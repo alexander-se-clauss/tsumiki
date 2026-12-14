@@ -3,6 +3,7 @@ package dev.tsumiki.web;
 import dev.tsumiki.common.ConflictException;
 import dev.tsumiki.common.ForbiddenException;
 import dev.tsumiki.common.NotFoundException;
+import dev.tsumiki.common.UnavailableException;
 import dev.tsumiki.common.ValidationException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -48,6 +49,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     ProblemDetail concurrentUpdate(ObjectOptimisticLockingFailureException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The resource was changed concurrently, please retry");
+    }
+
+    @ExceptionHandler(UnavailableException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    ProblemDetail unavailable(UnavailableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 
     @ExceptionHandler(ForbiddenException.class)

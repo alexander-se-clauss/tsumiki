@@ -66,6 +66,42 @@ const injectedRtkApi = api.injectEndpoints({
     listEpics: build.query<ListEpicsApiResponse, ListEpicsApiArg>({
       query: (queryArg) => ({ url: `/api/projects/${queryArg.key}/epics` }),
     }),
+    listRepositories: build.query<ListRepositoriesApiResponse, ListRepositoriesApiArg>({
+      query: (queryArg) => ({ url: `/api/projects/${queryArg.key}/github/repositories` }),
+    }),
+    connectRepository: build.mutation<ConnectRepositoryApiResponse, ConnectRepositoryApiArg>({
+      query: (queryArg) => ({
+        url: `/api/projects/${queryArg.key}/github/repositories`,
+        method: 'POST',
+        body: queryArg.connectRepositoryCommand,
+      }),
+    }),
+    testRepository: build.mutation<TestRepositoryApiResponse, TestRepositoryApiArg>({
+      query: (queryArg) => ({
+        url: `/api/projects/${queryArg.key}/github/repositories/test`,
+        method: 'POST',
+        body: queryArg.connectRepositoryCommand,
+      }),
+    }),
+    disconnectRepository: build.mutation<
+      DisconnectRepositoryApiResponse,
+      DisconnectRepositoryApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/projects/${queryArg.key}/github/repositories/${queryArg.id}`,
+        method: 'DELETE',
+      }),
+    }),
+    replaceRepositoryToken: build.mutation<
+      ReplaceRepositoryTokenApiResponse,
+      ReplaceRepositoryTokenApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/projects/${queryArg.key}/github/repositories/${queryArg.id}/token`,
+        method: 'PUT',
+        body: queryArg.replaceTokenCommand,
+      }),
+    }),
     listMembers: build.query<ListMembersApiResponse, ListMembersApiArg>({
       query: (queryArg) => ({ url: `/api/projects/${queryArg.key}/members` }),
     }),
@@ -266,6 +302,32 @@ export type ListActivityApiArg = {
 export type ListEpicsApiResponse = /** status 200 OK */ TicketDetail[]
 export type ListEpicsApiArg = {
   key: string
+}
+export type ListRepositoriesApiResponse = /** status 200 OK */ RepositoriesView
+export type ListRepositoriesApiArg = {
+  key: string
+}
+export type ConnectRepositoryApiResponse =
+  /** status 200 Reconnected */ ConnectionView | /** status 201 Created */ ConnectionView
+export type ConnectRepositoryApiArg = {
+  key: string
+  connectRepositoryCommand: ConnectRepositoryCommand
+}
+export type TestRepositoryApiResponse = /** status 200 OK */ TestedRepositoryView
+export type TestRepositoryApiArg = {
+  key: string
+  connectRepositoryCommand: ConnectRepositoryCommand
+}
+export type DisconnectRepositoryApiResponse = unknown
+export type DisconnectRepositoryApiArg = {
+  key: string
+  id: number
+}
+export type ReplaceRepositoryTokenApiResponse = /** status 200 OK */ ConnectionView
+export type ReplaceRepositoryTokenApiArg = {
+  key: string
+  id: number
+  replaceTokenCommand: ReplaceTokenCommand
 }
 export type ListMembersApiResponse = /** status 200 OK */ UserView[]
 export type ListMembersApiArg = {
@@ -502,6 +564,30 @@ export type TicketDetail = {
   updatedAt: string
   version: number
 }
+export type ConnectionView = {
+  errorCode:
+    | ('CREDENTIALS' | 'ACCESS' | 'RATE_LIMIT' | 'NETWORK' | 'UPSTREAM' | 'KEY' | 'IDENTITY')
+    | ('CREDENTIALS' | 'ACCESS' | 'RATE_LIMIT' | 'NETWORK' | 'UPSTREAM' | 'KEY' | 'IDENTITY')
+  id: number
+  lastSuccessAt: string | null
+  nextAttemptAt: string | null
+  repository: string
+  state: 'DISCONNECTED' | 'IMPORTING' | 'CONNECTED' | 'SYNCING' | 'ERROR'
+}
+export type RepositoriesView = {
+  configured: boolean
+  repositories: ConnectionView[]
+}
+export type ConnectRepositoryCommand = {
+  repository: string
+  token: string
+}
+export type TestedRepositoryView = {
+  repository: string
+}
+export type ReplaceTokenCommand = {
+  token: string
+}
 export type SprintView = {
   endDate: string | null
   goal: string
@@ -613,6 +699,11 @@ export const {
   useUpdateProjectMutation,
   useListActivityQuery,
   useListEpicsQuery,
+  useListRepositoriesQuery,
+  useConnectRepositoryMutation,
+  useTestRepositoryMutation,
+  useDisconnectRepositoryMutation,
+  useReplaceRepositoryTokenMutation,
   useListMembersQuery,
   useRemoveMemberMutation,
   useAddMemberMutation,
