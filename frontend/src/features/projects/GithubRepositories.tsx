@@ -190,6 +190,8 @@ function ConnectionStatus({ connection: c }: { connection: ConnectionView }) {
   )
 }
 
+const REPOSITORY_HELP = 'Owner and name of the GitHub repository, as in its URL, e.g. octo-org/app.'
+
 const TOKEN_HELP =
   'A fine-grained token with read access to the repository metadata and pull requests. ' +
   'Tsumiki stores it encrypted and never shows it again.'
@@ -257,7 +259,7 @@ function ConnectDialog({
       <form onSubmit={submit} noValidate>
         <DialogTitle>{reconnect ? `Reconnect ${initial}` : 'Connect repository'}</DialogTitle>
         <DialogContent>
-          <Stack spacing={2}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             {reconnect && (
               <DialogContentText>
                 Reconnecting imports all pull requests of the repository again, without closing
@@ -275,7 +277,7 @@ function ConnectDialog({
                 edited()
               }}
               error={Boolean(fieldErrors.repository)}
-              helperText={fieldErrors.repository}
+              helperText={fieldErrors.repository ?? REPOSITORY_HELP}
               slotProps={{ input: { readOnly: reconnect } }}
               autoFocus={!reconnect}
               required
