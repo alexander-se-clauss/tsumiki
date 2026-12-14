@@ -79,7 +79,7 @@ function Users() {
                   </TableCell>
                   <TableCell>{u.admin ? 'Yes' : 'No'}</TableCell>
                   <TableCell>
-                    {u.active ? 'Yes' : <Typography color="text.secondary">No</Typography>}
+                    {u.active ? 'Yes' : <Typography color="textSecondary">No</Typography>}
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     <Button

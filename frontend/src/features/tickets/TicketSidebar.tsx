@@ -148,7 +148,7 @@ function SprintSelect({ projectKey, value, disabled, onChange }: SprintSelectPro
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Box sx={{ px: 1.75 }}>
-      <Typography variant="caption" color="text.secondary" component="div">
+      <Typography variant="caption" color="textSecondary" component="div">
         {label}
       </Typography>
       <Typography component="div">{children}</Typography>

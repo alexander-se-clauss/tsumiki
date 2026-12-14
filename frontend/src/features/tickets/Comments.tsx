@@ -35,7 +35,7 @@ export function Comments({ ticketKey }: { ticketKey: string }) {
       ) : (
         <Stack spacing={1.5}>
           {comments.length === 0 && (
-            <Typography color="text.secondary">No comments yet.</Typography>
+            <Typography color="textSecondary">No comments yet.</Typography>
           )}
           {comments.map((c) =>
             c.kind === 'SYSTEM' ? (
@@ -56,7 +56,7 @@ function SystemComment({ comment }: { comment: CommentView }) {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 1.5 }}>
       <UserAvatar user={comment.author} size={20} />
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>
           {comment.author.name}
         </Box>{' '}
@@ -88,7 +88,7 @@ function UserComment({ comment }: { comment: CommentView }) {
     <Paper sx={{ p: 1.5, px: 2 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
         <UserLabel user={comment.author} />
-        <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ flexGrow: 1 }}>
           <RelativeTime iso={comment.createdAt} />
           {comment.updatedAt !== comment.createdAt && ' (edited)'}
         </Typography>

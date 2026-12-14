@@ -99,7 +99,7 @@ export function BacklogTab({ projectKey }: { projectKey: string }) {
       ) : (
         <DragDropContext onDragStart={() => setDragging(true)} onDragEnd={drop}>
           {openSprints.length === 0 && (
-            <Typography color="text.secondary" sx={{ mb: 2 }}>
+            <Typography color="textSecondary" sx={{ mb: 2 }}>
               No open sprints. Create a sprint to plan work from the backlog.
             </Typography>
           )}

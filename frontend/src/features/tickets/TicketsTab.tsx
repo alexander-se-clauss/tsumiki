@@ -95,7 +95,7 @@ export function TicketsTab({ projectKey }: { projectKey: string }) {
       ) : !data ? (
         <LoadingSkeleton rows={5} />
       ) : data.total === 0 ? (
-        <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+        <Typography color="textSecondary" sx={{ py: 4, textAlign: 'center' }}>
           No tickets match.
         </Typography>
       ) : (

@@ -66,7 +66,7 @@ export function TicketPage() {
         <TypeIcon type={ticket.type} />
         <Typography
           variant="body2"
-          color="text.secondary"
+          color="textSecondary"
           sx={{ fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}
         >
           {ticket.key}
@@ -284,7 +284,7 @@ function Description({ ticket, onSave }: EditProps) {
       ) : ticket.description ? (
         <MarkdownView markdown={ticket.description} />
       ) : (
-        <Typography color="text.secondary">No description.</Typography>
+        <Typography color="textSecondary">No description.</Typography>
       )}
     </section>
   )

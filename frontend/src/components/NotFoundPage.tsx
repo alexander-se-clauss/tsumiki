@@ -6,7 +6,7 @@ export function NotFoundPage() {
   return (
     <>
       <PageHeader title="Page not found" />
-      <Typography color="text.secondary">
+      <Typography color="textSecondary">
         This page does not exist.{' '}
         <Link component={RouterLink} to="/">
           Back to the projects

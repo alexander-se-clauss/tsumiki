@@ -134,7 +134,7 @@ function Members({ projectKey }: { projectKey: string }) {
         <Stack spacing={2}>
           <ErrorAlert error={remove.error ?? add.error} />
           {members.length === 0 ? (
-            <Typography color="text.secondary">No members yet.</Typography>
+            <Typography color="textSecondary">No members yet.</Typography>
           ) : (
             <Paper>
               <List disablePadding>
@@ -158,7 +158,7 @@ function Members({ projectKey }: { projectKey: string }) {
                     sx={{ gap: 1.5 }}
                   >
                     <UserLabel user={m} />
-                    <Typography color="text.secondary">{m.login}</Typography>
+                    <Typography color="textSecondary">{m.login}</Typography>
                     {!m.active && <Chip label="Deactivated" size="small" />}
                   </ListItem>
                 ))}
@@ -209,7 +209,7 @@ function DeleteProject({ projectKey }: { projectKey: string }) {
       <Typography variant="h2" sx={{ mb: 1 }}>
         Delete project
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
+      <Typography color="textSecondary" sx={{ mb: 2 }}>
         Deletes the project with all its tickets, comments and sprints. This cannot be undone.
       </Typography>
       <Box>

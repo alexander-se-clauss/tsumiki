@@ -77,7 +77,7 @@ export function BacklogSection({ projectKey, sprint, plannedSprints, filters, po
             Active
           </Typography>
         )}
-        <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+        <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>
           {[sprint && sprintDates(sprint), data && countText(tickets.length)]
             .filter(Boolean)
             .join(' · ')}
@@ -126,7 +126,7 @@ export function BacklogSection({ projectKey, sprint, plannedSprints, filters, po
       ) : (
         <>
           {data.total > data.items.length && (
-            <Typography variant="body2" color="text.secondary" sx={{ px: 2, pt: 1 }}>
+            <Typography variant="body2" color="textSecondary" sx={{ px: 2, pt: 1 }}>
               Showing the first {data.items.length} of {data.total} tickets.
             </Typography>
           )}
@@ -148,7 +148,7 @@ export function BacklogSection({ projectKey, sprint, plannedSprints, filters, po
                 {provided.placeholder}
                 {rows.length === 0 && !snapshot.isDraggingOver && (
                   <Typography
-                    color="text.secondary"
+                    color="textSecondary"
                     variant="body2"
                     sx={{ py: 1.5, textAlign: 'center' }}
                   >
