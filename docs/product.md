@@ -67,6 +67,28 @@ Description and comments support Markdown with headings, lists, checklists, code
 3. The agent works, writes findings and results as comments, and moves the status (for example `ANALYSIS` → `IN_PROGRESS` → `REVIEW`).
 4. A human reviews, comments, and sets `DONE` or sends it back.
 
+## GitHub integration
+
+Administrators connect one or more GitHub.com repositories in project settings.
+Each connection has its own read-only token. Admins can test access, replace a token,
+request a sync, see the last success and errors, and disconnect. Only the server
+needs outbound HTTPS. A local installation needs no public URL.
+
+Tsumiki imports all pull requests and checks for changes every minute while running.
+Members see linked PRs, draft and merge state and aggregate CI on tickets, plus a
+board marker. Keys in the title or source branch link tickets in the configured
+project. Removing a key preserves the link. Disconnecting erases the token and
+labels retained PRs as disconnected.
+
+After the initial import, a merge into the default branch completes only linked
+tickets still referenced at merge and in REVIEW when processed. GitHub controls
+who can merge. Historical imports and reconnections never complete tickets.
+A built-in GitHub author records links and automatic changes. Manual review and
+completion remain available.
+
+No GitHub writes, inbound hooks, GitHub App, OAuth, issue sync, commit lists,
+per-check UI or other hosts.
+
 ## Non-goals
 
 No dashboards, reports, charts, burndown or velocity. No story points or estimates. No labels, custom fields, components or versions. No attachments. No notifications or email. No roles or permission schemes beyond "member" and "admin". No workflow editor. No mobile layout. No i18n (UI is English). No SSO (local accounts only, for now).

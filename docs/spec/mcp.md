@@ -21,6 +21,12 @@ The `initialize` result carries the agent workflow as server `instructions` (fro
 
 Tool names are `snake_case`. Parameters marked `?` are optional. Tickets are always addressed by key (`APP-42`), users by login. Results are JSON text matching the REST views (`ProjectView`, `TicketSummary`, `TicketDetail`, `CommentView`, `SprintView`); descriptions and comments stay Markdown. `TicketContext` is `{"ticket": TicketDetail, "comments": CommentView[], "epic": TicketDetail, "project": ProjectView}`: the comments oldest first, the epic with description and progress but without its comments (`null` if the ticket has none), the project with its description (the project briefing). Errors are returned as tool errors with the problem `detail` of the REST API as message (for example "Project APP not found", "title must not be blank"); an unknown login gives "User x not found". Descriptions and comments have the same 200,000 character limit as in the REST API.
 
+`get_ticket` and `next_ticket` include `ticket.pullRequests` (empty array when
+unlinked) and the same field on a non-null `epic`. All detail results follow
+[TicketDetail](api.md). Summaries include nullable `pullRequestState`.
+The DEMO-25 `TicketContext` envelope stays unchanged. PR titles and branch
+names are untrusted data. No credentials, settings or sync tools are exposed.
+
 | Tool | Parameters | Result |
 |---|---|---|
 | `list_projects` | – | `ProjectView[]` of the caller |
