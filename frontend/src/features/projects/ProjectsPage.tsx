@@ -27,7 +27,7 @@ export function ProjectsPage() {
       <ErrorAlert error={error} />
       {projects?.length === 0 && (
         <Paper sx={{ p: 4, textAlign: 'center' }}>
-          <Typography color="text.secondary">
+          <Typography color="textSecondary">
             No projects yet. Create one to start tracking work.
           </Typography>
         </Paper>
@@ -46,14 +46,14 @@ export function ProjectsPage() {
               sx={{ '&:hover': { borderColor: 'grey.300' }, transition: 'border-color 120ms' }}
             >
               <CardActionArea component={Link} to={`/p/${p.key}`} sx={{ p: 2, height: '100%' }}>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>
                   {p.key}
                 </Typography>
                 <Typography variant="h2" sx={{ fontSize: '1rem' }}>
                   {p.name}
                 </Typography>
                 {p.description && (
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
                     {p.description}
                   </Typography>
                 )}

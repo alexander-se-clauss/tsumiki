@@ -45,7 +45,7 @@ export function EpicsTab({ projectKey }: { projectKey: string }) {
       ) : !epics ? (
         <LoadingSkeleton rows={4} />
       ) : epics.length === 0 ? (
-        <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+        <Typography color="textSecondary" sx={{ py: 4, textAlign: 'center' }}>
           No epics yet. Epics group related tickets.
         </Typography>
       ) : (
@@ -82,7 +82,7 @@ export function EpicsTab({ projectKey }: { projectKey: string }) {
                   <TableCell>
                     <EpicProgress progress={epic.progress} />
                     {isEpicReadyToClose(epic) && (
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" color="textSecondary">
                         All tickets done
                       </Typography>
                     )}

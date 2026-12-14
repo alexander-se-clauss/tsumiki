@@ -51,7 +51,7 @@ export function BoardTab({ projectKey }: { projectKey: string }) {
         <Typography variant="h1" component="h2" sx={{ mb: 1 }}>
           No active sprint
         </Typography>
-        <Typography color="text.secondary">
+        <Typography color="textSecondary">
           The board shows the active sprint.{' '}
           <Link component={RouterLink} to={`/p/${projectKey}/backlog`}>
             Start a sprint
@@ -158,7 +158,7 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
       ) : (
         <>
           {data.items.length === 0 && (
-            <Typography color="text.secondary" sx={{ mb: 1.5 }}>
+            <Typography color="textSecondary" sx={{ mb: 1.5 }}>
               This sprint has no tickets yet. Plan tickets into it in the{' '}
               <Link component={RouterLink} to={`/p/${projectKey}/backlog`}>
                 backlog
@@ -167,7 +167,7 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
             </Typography>
           )}
           {data.total > data.items.length && (
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
               Showing the first {data.items.length} of {data.total} tickets.
             </Typography>
           )}

@@ -30,7 +30,7 @@ export function EpicTickets({ epic, projectKey }: { epic: TicketDetail; projectK
       ) : !data ? (
         <LoadingSkeleton />
       ) : data.items.length === 0 ? (
-        <Typography color="text.secondary">No tickets in this epic yet.</Typography>
+        <Typography color="textSecondary">No tickets in this epic yet.</Typography>
       ) : (
         <Paper>
           <List dense disablePadding>

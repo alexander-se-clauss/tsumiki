@@ -19,7 +19,7 @@ export function EpicProgress({ progress }: { progress: Progress | null }) {
       />
       <Typography
         variant="body2"
-        color="text.secondary"
+        color="textSecondary"
         sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
       >
         {done} of {total} done

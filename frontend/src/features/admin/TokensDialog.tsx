@@ -66,7 +66,7 @@ export function TokensDialog({ user, onClose }: { user: UserView; onClose: () =>
           ) : !tokens ? (
             <LoadingSkeleton />
           ) : tokens.length === 0 ? (
-            <Typography color="text.secondary">No tokens yet.</Typography>
+            <Typography color="textSecondary">No tokens yet.</Typography>
           ) : (
             <Table size="small">
               <TableHead>
@@ -223,7 +223,7 @@ function McpHint() {
       <Typography variant="h2" component="h3" sx={{ mb: 0.5 }}>
         Connect an agent
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 1.5 }}>
+      <Typography color="textSecondary" sx={{ mb: 1.5 }}>
         Register the MCP server in your client. Replace <code>tsk_...</code> with the token.
       </Typography>
       <ClientSetup

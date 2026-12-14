@@ -29,7 +29,7 @@ export function UserAvatar({ user, size = 22 }: { user: User; size?: number }) {
 export function UserLabel({ user }: { user: User | null }) {
   if (!user) {
     return (
-      <Typography component="span" color="text.secondary" sx={{ fontSize: 'inherit' }}>
+      <Typography component="span" color="textSecondary" sx={{ fontSize: 'inherit' }}>
         Unassigned
       </Typography>
     )

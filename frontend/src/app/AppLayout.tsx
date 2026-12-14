@@ -291,7 +291,7 @@ function NavItem({ label, to, Icon, selected, compact, count = 0 }: NavItemProps
           />
         )}
         {!compact && count > 0 && (
-          <Typography variant="caption" color="text.secondary" aria-hidden="true">
+          <Typography variant="caption" color="textSecondary" aria-hidden="true">
             {count}
           </Typography>
         )}
@@ -343,7 +343,7 @@ function ProjectSwitcher({ current, compact }: { current?: string; compact: bool
                 {project?.name ?? 'Select project'}
               </Typography>
               {project && (
-                <Typography variant="caption" color="text.secondary" component="div">
+                <Typography variant="caption" color="textSecondary" component="div">
                   {project.key}
                 </Typography>
               )}
