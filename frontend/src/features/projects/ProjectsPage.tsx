@@ -1,17 +1,22 @@
-import { Box, Button, CardActionArea, Paper, Typography } from '@mui/material'
+import { Box, Button, Paper, Typography } from '@mui/material'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { listPolling, useListProjectsQuery } from '../../api/api'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { PageHeader } from '../../components/PageHeader'
 import { useDocumentTitle } from '../../components/useDocumentTitle'
+import { SearchFilter } from '../tickets/TicketFilters'
 import { CreateProjectDialog } from './CreateProjectDialog'
+import { ProjectCard } from './ProjectCard'
 
 export function ProjectsPage() {
   useDocumentTitle('Projects')
   const { data: projects, error, isLoading } = useListProjectsQuery(undefined, listPolling)
   const [creating, setCreating] = useState(false)
+  const [params] = useSearchParams()
+  const q = (params.get('q') ?? '').toLowerCase()
+  const matches = projects?.filter((p) => `${p.key} ${p.name}`.toLowerCase().includes(q)) ?? []
 
   return (
     <>
@@ -22,7 +27,9 @@ export function ProjectsPage() {
             Create project
           </Button>
         }
-      />
+      >
+        <SearchFilter />
+      </PageHeader>
       {isLoading && <LoadingSkeleton />}
       <ErrorAlert error={error} />
       {projects?.length === 0 && (
@@ -32,7 +39,10 @@ export function ProjectsPage() {
           </Typography>
         </Paper>
       )}
-      {projects && projects.length > 0 && (
+      {projects && projects.length > 0 && matches.length === 0 && (
+        <Typography color="textSecondary">No projects match your search.</Typography>
+      )}
+      {matches.length > 0 && (
         <Box
           sx={{
             display: 'grid',
@@ -40,25 +50,8 @@ export function ProjectsPage() {
             gap: 2,
           }}
         >
-          {projects.map((p) => (
-            <Paper
-              key={p.key}
-              sx={{ '&:hover': { borderColor: 'grey.300' }, transition: 'border-color 120ms' }}
-            >
-              <CardActionArea component={Link} to={`/p/${p.key}`} sx={{ p: 2, height: '100%' }}>
-                <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>
-                  {p.key}
-                </Typography>
-                <Typography variant="h2" sx={{ fontSize: '1rem' }}>
-                  {p.name}
-                </Typography>
-                {p.description && (
-                  <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
-                    {p.description}
-                  </Typography>
-                )}
-              </CardActionArea>
-            </Paper>
+          {matches.map((p) => (
+            <ProjectCard key={p.key} project={p} />
           ))}
         </Box>
       )}
