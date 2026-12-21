@@ -71,9 +71,14 @@ Work is tracked in Tsumiki, project `APP`, through the `tsumiki` MCP tools.
 Run these checks before handing a ticket off to REVIEW: `npm run lint && npm test`.
 ```
 
-Agents hand tickets off in REVIEW and never set DONE. With GitHub sync enabled,
-an authorized merge into the default branch can complete review automatically.
-On the first poll that sees the merge, Tsumiki completes only tickets still in
-REVIEW whose keys appear in the PR title or source branch. Initial and reconnect
-imports establish a baseline without completing tickets. Moving a ticket back
-to REVIEW does not replay a merge.
+## 4. Review and completion
+
+Agents hand tickets off in REVIEW and never set DONE. A human reviews and either sends the ticket back or completes it.
+
+If the project has a connected GitHub repository (see the [README](../README.md#github-integration)), the merge completes the ticket:
+
+- A human merges the pull request into the default branch. When Tsumiki first sees the merge, it sets the tickets to DONE that are in REVIEW and have their key in the pull request title or source branch. Merges into other branches complete nothing.
+- So put the ticket's key into the branch name and the title, and no key of a ticket that the pull request does not finish.
+- Links are permanent: a pull request stays on the ticket when its key is removed or the repository is disconnected. A link alone never completes a ticket, the key has to be there when the merge is seen.
+- Merges that happen while Tsumiki is not running are picked up after the next start.
+- Each merge counts once. A ticket that is not in REVIEW at that moment, or is moved back to REVIEW later, is not completed by it. Neither are tickets whose pull request was merged before the import after connecting or reconnecting finished. A human sets DONE in these cases, and in projects without GitHub.

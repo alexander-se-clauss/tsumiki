@@ -26,8 +26,8 @@ Work on this repository is planned and tracked as tickets in **Tsumiki itself**:
 8. **Commit, push, open a pull request.** When all checks are green, always do all three, without asking first:
    - Commit the changes on the ticket branch with an imperative message that starts with the ticket key (`DEMO-42 Add login form`). One commit per ticket is fine. Never commit to `main`.
    - Push the branch (`git push -u origin <branch>`).
-   - Open a pull request against `main` with `gh pr create`. Title = the commit subject. Body: the ticket key, what changed, the tests, and the checks you ran with their result.
-9. **Hand off.** Add a comment to the ticket with the branch name, the pull request URL, what you changed and how it was tested (the checks and their result). Then set the status to `REVIEW` and assign the ticket to `Alex`. Never merge the pull request and never set `DONE`: Alex reviews, merges and sets `DONE`.
+   - Open a pull request against `main` with `gh pr create`. Title = the commit subject. Put no other ticket key into the title or the branch name: a merge completes every ticket named there that is in `REVIEW`. Body: the ticket key, what changed, the tests, and the checks you ran with their result.
+9. **Hand off.** Add a comment to the ticket with the branch name, the pull request URL, what you changed and how it was tested (the checks and their result). Then set the status to `REVIEW` and assign the ticket to `Alex`. Never merge the pull request and never set `DONE`: Alex reviews and merges. Tsumiki then sets `DONE` itself, also for merges it missed while it was not running; if it does not (see `docs/agent-guide.md`), Alex sets it.
 
 ## Commands
 
