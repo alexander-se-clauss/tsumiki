@@ -245,11 +245,14 @@ limit deadline.
 4. For linked PRs read all pages of `GET /repos/{owner}/{repo}/commits/{head_sha}/check-runs?filter=latest&per_page=100`.
    Refresh open heads even when PR metadata is unchanged. Fetch on import,
    head change and closure, and revisit pending closed heads until settled.
+   Read checks after the PR scan is stored: a failed fetch fails the run with the
+   retry rules of step 1, but keeps the advanced cursor and baseline.
    Share results for identical repository and SHA within a run. Discard stale
    responses after head changes. Clear old results to NONE on a new SHA.
-   A failed fetch keeps the last same-SHA result and retries. No runs means
-   NONE. Any completed conclusion outside success, skipped or neutral means
-   FAILURE. Otherwise any unfinished run means PENDING, else SUCCESS.
+   A failed fetch keeps the last same-SHA result and retries. No runs, or
+   a commit GitHub no longer knows (422), means NONE. Any completed conclusion
+   outside success, skipped or neutral means FAILURE. Otherwise any unfinished
+   run means PENDING, else SUCCESS.
    This covers GitHub Checks only. Legacy commit statuses are outside scope.
 
 ### Pull request views

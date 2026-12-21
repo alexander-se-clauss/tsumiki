@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -18,6 +19,10 @@ import dev.tsumiki.TestData;
 import dev.tsumiki.common.Actor;
 import dev.tsumiki.common.ConflictException;
 import dev.tsumiki.common.UserType;
+import dev.tsumiki.ticket.CheckState;
+import dev.tsumiki.ticket.PullRequestService;
+import dev.tsumiki.ticket.PullRequestSnapshot;
+import dev.tsumiki.ticket.PullRequestState;
 import dev.tsumiki.ticket.TicketType;
 import jakarta.persistence.EntityManager;
 import java.sql.Timestamp;
@@ -28,9 +33,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -69,6 +77,9 @@ class GithubSyncTest {
     GithubConnectionService service;
 
     @Autowired
+    PullRequestService pullRequestService;
+
+    @Autowired
     TestData data;
 
     @Autowired
@@ -92,6 +103,7 @@ class GithubSyncTest {
             data.ticket(projectId, TicketType.TASK, reporterId);
         }
         when(github.repository("Acme/App", TOKEN)).thenReturn(APP);
+        when(github.checkRuns(anyString(), anyString(), anyString(), anyInt())).thenReturn(checks(true));
     }
 
     @Test
@@ -261,6 +273,133 @@ class GithubSyncTest {
                 .containsExactlyInAnyOrder(tuple("APP", 1), tuple("OPS", 1));
     }
 
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", textBlock = """
+            -,                                                          NONE
+            success neutral skipped,                                    SUCCESS
+            success in_progress,                                        PENDING
+            queued failure success,                                     FAILURE
+            success timed_out,                                          FAILURE
+            cancelled success,                                          FAILURE
+            action_required,                                            FAILURE""")
+    void aggregatesTheCheckRunsOfAllPages(String runs, CheckState expected) {
+        connect("APP");
+        pages(page(T0, true, open(1, "APP-1", "a", T0, false)));
+        String[] conclusions = runs == null ? new String[0] : runs.split(" ");
+        // one run per page, so that only the first page would give another result
+        for (int i = 0; i < conclusions.length; i++) {
+            when(github.checkRuns("Acme/App", TOKEN, "sha1", i + 1))
+                    .thenReturn(checks(i == conclusions.length - 1, conclusions[i]));
+        }
+
+        sync.poll();
+
+        assertThat(checksOf(1)).isEqualTo(expected);
+    }
+
+    @Test
+    void refreshesOpenHeadsOfUnchangedPullRequestsAndClosedOnesUntilSettled() {
+        connect("APP");
+        pages(page(T0, true,
+                open(1, "APP-1", "a", T0, false),
+                merged(2, "APP-2", "b", T0),
+                merged(3, "APP-3", "c", T0),
+                open(4, "No ticket", "d", T0, false)));
+        checkRuns("sha1", "success");
+        checkRuns("sha2", "in_progress");
+        sync.poll();
+        assertThat(List.of(checksOf(1), checksOf(2), checksOf(3)))
+                .containsExactly(CheckState.SUCCESS, CheckState.PENDING, CheckState.NONE);
+
+        // nothing changed on the pull requests, but a rerun failed and the pending run finished
+        pages(page(T0, true));
+        checkRuns("sha1", "failure");
+        checkRuns("sha2", "success");
+        pollAfter(GithubSync.INTERVAL);
+        assertThat(List.of(checksOf(1), checksOf(2))).containsExactly(CheckState.FAILURE, CheckState.SUCCESS);
+
+        pollAfter(GithubSync.INTERVAL);
+        verify(github, times(3)).checkRuns("Acme/App", TOKEN, "sha1", 1);
+        verify(github, times(2)).checkRuns("Acme/App", TOKEN, "sha2", 1);
+        verify(github, times(1)).checkRuns("Acme/App", TOKEN, "sha3", 1);
+        verify(github, never()).checkRuns("Acme/App", TOKEN, "sha4", 1);
+
+        // closing an open pull request reads its checks once more
+        pages(page(T0, true, closed(1, "APP-1", "a", now)));
+        checkRuns("sha1", "success");
+        pollAfter(GithubSync.INTERVAL);
+        pollAfter(GithubSync.INTERVAL);
+        verify(github, times(4)).checkRuns("Acme/App", TOKEN, "sha1", 1);
+        assertThat(checksOf(1)).isEqualTo(CheckState.SUCCESS);
+    }
+
+    @Test
+    void keepsResultsApartByHeadCommitAndDiscardsLateOnes() {
+        connect("APP");
+        // the same branch name in two forks, and two pull requests of one commit
+        pages(page(T0, true,
+                withHead(open(1, "APP-1", "patch-1", T0, false), "red"),
+                withHead(open(2, "APP-2", "patch-1", T0, false), "green"),
+                withHead(open(3, "APP-3", "other", T0, false), "green")));
+        checkRuns("red", "failure");
+        checkRuns("green", "success");
+        sync.poll();
+        assertThat(List.of(checksOf(1), checksOf(2), checksOf(3)))
+                .containsExactly(CheckState.FAILURE, CheckState.SUCCESS, CheckState.SUCCESS);
+        verify(github, times(1)).checkRuns("Acme/App", TOKEN, "green", 1);
+
+        // the head of #2 moves on while the result of its old commit is on the way
+        pages(page(T0, true));
+        when(github.checkRuns("Acme/App", TOKEN, "green", 1)).thenAnswer(invocation -> {
+            pullRequestService.upsert(projectId, new PullRequestSnapshot(42, "Acme/App", 2, "APP-2",
+                    PullRequestState.OPEN, false, "patch-1", "main", "new", now, null));
+            return checks(true, "failure");
+        });
+        pollAfter(GithubSync.INTERVAL);
+
+        assertThat(List.of(checksOf(2), checksOf(3))).containsExactly(CheckState.NONE, CheckState.FAILURE);
+    }
+
+    @Test
+    void aFailedChecksRequestKeepsTheLastResultAndBacksOffWithoutUndoingTheScan() {
+        long id = connect("APP");
+        pages(page(T0, true, open(1, "APP-1", "a", T0, false)));
+        checkRuns("sha1", "success");
+        sync.poll();
+
+        doThrow(new GithubException(ErrorCode.UPSTREAM)).when(github).checkRuns("Acme/App", TOKEN, "sha1", 1);
+        Instant scanned = T0.plus(GithubSync.INTERVAL);
+        pages(page(scanned, true));
+        pollAfter(GithubSync.INTERVAL);
+        assertThat(connection(id)).containsEntry("cursor_at", scanned).containsEntry("last_success_at", T0)
+                .containsEntry("failures", 1).containsEntry("error_code", "UPSTREAM");
+        pollAfter(Duration.ofMinutes(1));
+        assertThat(connection(id)).containsEntry("failures", 2)
+                .containsEntry("next_attempt_at", now.plus(Duration.ofMinutes(2)));
+        assertThat(checksOf(1)).isEqualTo(CheckState.SUCCESS);
+
+        doReturn(checks(true, "failure")).when(github).checkRuns("Acme/App", TOKEN, "sha1", 1);
+        pollAfter(Duration.ofMinutes(2));
+        assertThat(checksOf(1)).isEqualTo(CheckState.FAILURE);
+        assertThat(connection(id)).containsEntry("failures", 0).containsEntry("error_code", null)
+                .containsEntry("last_success_at", now);
+    }
+
+    @Test
+    void aDisconnectDuringAChecksRequestDiscardsTheResult() {
+        long id = connect("APP");
+        pages(page(T0, true, open(1, "APP-1", "a", T0, false)));
+        when(github.checkRuns("Acme/App", TOKEN, "sha1", 1)).thenAnswer(invocation -> {
+            service.disconnect(admin, "APP", id);
+            return checks(true, "success");
+        });
+
+        sync.poll();
+
+        assertThat(checksOf(1)).isEqualTo(CheckState.NONE);
+        assertThat(connection(id)).containsEntry("last_success_at", null).containsEntry("next_attempt_at", null);
+    }
+
     @Test
     void triggersAreCoalescedUntilTheQueuedPollStarts() {
         // earlier tests queued polls on the mock scheduler that never started
@@ -289,6 +428,33 @@ class GithubSyncTest {
         for (int i = 0; i < pages.length; i++) {
             when(github.pullRequests("Acme/App", TOKEN, i + 1)).thenReturn(pages[i]);
         }
+    }
+
+    private void pollAfter(Duration duration) {
+        now = now.plus(duration);
+        sync.poll();
+    }
+
+    private void checkRuns(String sha, String... runs) {
+        when(github.checkRuns("Acme/App", TOKEN, sha, 1)).thenReturn(checks(true, runs));
+    }
+
+    /** A page of check runs, each given by its conclusion, or by its status if it is unfinished. */
+    private static GithubClient.CheckRunPage checks(boolean last, String... runs) {
+        return new GithubClient.CheckRunPage(Stream.of(runs)
+                .map(run -> List.of("queued", "in_progress").contains(run)
+                        ? new GithubClient.CheckRun(run, null) : new GithubClient.CheckRun("completed", run))
+                .toList(), last);
+    }
+
+    private CheckState checksOf(long number) {
+        entityManager.flush();
+        return jdbc.sql("select checks from pull_request where number = ?").param(number).query(CheckState.class).single();
+    }
+
+    private static GithubClient.PullRequest withHead(GithubClient.PullRequest p, String sha) {
+        return new GithubClient.PullRequest(p.number(), p.title(), p.state(), p.draft(),
+                new GithubClient.Ref(p.head().ref(), sha), p.base(), p.updatedAt(), p.mergedAt());
     }
 
     private static GithubClient.PullRequestPage page(Instant serverTime, boolean last, GithubClient.PullRequest... pullRequests) {

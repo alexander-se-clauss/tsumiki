@@ -61,6 +61,10 @@ class PullRequestEntity {
     @Column(name = "checks", nullable = false, columnDefinition = "text")
     private CheckState checks = CheckState.NONE;
 
+    /** Whether the checks still have to be read once the pull request is closed; open ones are always read. */
+    @Column(name = "checks_due", nullable = false)
+    private boolean checksDue = true;
+
     @Column(name = "disconnected", nullable = false)
     private boolean disconnected;
 
