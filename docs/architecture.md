@@ -99,7 +99,9 @@ seed/      demo data for local development, only with the `dev` profile (public 
   `https://api.github.com` with Spring RestClient, bounded timeouts and no
   redirects. Send bearer credentials only to that origin. Construct pagination
   locally. Validate repository identity on every run. Use a fine-grained PAT
-  restricted to the repository with Metadata, Pull requests and Checks read access.
+  restricted to the repository with Metadata and Pull requests read access. Check
+  runs are read with the same token: GitHub has no Checks permission for these
+  tokens, and access to check runs of private repositories is unverified.
 - `TSUMIKI_GITHUB_ENCRYPTION_KEY` is a Base64-encoded random 32-byte key kept
   outside the database and backed up separately. Use JCA AES-256-GCM, a fresh
   random 12-byte nonce per write, 128-bit tag and project ID plus GitHub repository

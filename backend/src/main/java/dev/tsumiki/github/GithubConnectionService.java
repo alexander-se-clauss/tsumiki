@@ -209,7 +209,7 @@ public class GithubConnectionService {
         return switch (code) {
             case CREDENTIALS -> new ValidationException("token", "was rejected by GitHub");
             case ACCESS -> new ValidationException("repository",
-                    "was not found, or the token cannot read its metadata, pull requests and checks");
+                    "was not found, or the token cannot read its metadata and pull requests");
             case IDENTITY -> new ConflictException("The repository is no longer the connected GitHub repository");
             case RATE_LIMIT -> new UnavailableException("GitHub rate limit reached, please try again later");
             case NETWORK -> new UnavailableException("GitHub is not reachable");

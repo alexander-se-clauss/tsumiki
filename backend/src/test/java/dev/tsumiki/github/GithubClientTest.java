@@ -43,16 +43,24 @@ class GithubClientTest {
     private final GithubClient client = new GithubClient(builder, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
-    void probesMetadataPullRequestsAndChecksOnGithubWithTheToken() {
+    void probesOnlyMetadataAndPullRequestsOnGithubWithTheToken() {
         expect(REPOSITORY).andRespond(withSuccess(
                 "{\"id\":42,\"full_name\":\"acme/app\",\"default_branch\":\"release/1\",\"private\":true}",
                 MediaType.APPLICATION_JSON));
         expect(REPOSITORY + "/pulls?state=all&per_page=1").andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
-        // an empty repository answers 409 here; the branch name is one encoded path segment
-        expect(REPOSITORY + "/commits/release%2F1/check-runs?per_page=1").andRespond(withStatus(HttpStatus.CONFLICT));
 
         assertThat(client.probe("Acme/App", TOKEN)).isEqualTo(new GithubClient.Repository(42, "acme/app", "release/1"));
         server.verify();
+    }
+
+    @Test
+    void probeRejectsATokenWithoutPullRequestAccess() {
+        expect(REPOSITORY).andRespond(withSuccess(
+                "{\"id\":42,\"full_name\":\"acme/app\",\"default_branch\":\"main\"}", MediaType.APPLICATION_JSON));
+        expect(REPOSITORY + "/pulls?state=all&per_page=1").andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> client.probe("Acme/App", TOKEN)).isInstanceOfSatisfying(GithubException.class,
+                e -> assertThat(e.code()).isEqualTo(ErrorCode.ACCESS));
     }
 
     @Test

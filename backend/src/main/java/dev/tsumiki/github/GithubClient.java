@@ -61,8 +61,8 @@ class GithubClient {
     }
 
     /**
-     * Checks that the token can read the repository's metadata, pull requests and checks, and
-     * returns the repository's GitHub identity.
+     * Checks that the token can read the repository's metadata and pull requests, and returns the
+     * repository's GitHub identity.
      */
     Repository probe(String repository, String token) {
         Repository found = repository(repository, token);
@@ -70,12 +70,6 @@ class GithubClient {
         call(() -> rest.get().uri("/repos/{owner}/{repo}/pulls?state=all&per_page=1", name[0], name[1])
                 .headers(headers -> headers.setBearerAuth(token))
                 .retrieve().toBodilessEntity());
-        call(() -> rest.get().uri("/repos/{owner}/{repo}/commits/{ref}/check-runs?per_page=1", name[0], name[1], found.defaultBranch())
-                .headers(headers -> headers.setBearerAuth(token))
-                .retrieve()
-                // an empty repository has no commits to check yet
-                .onStatus(status -> status.value() == HttpStatus.CONFLICT.value(), (request, response) -> { })
-                .toBodilessEntity());
         return found;
     }
 
