@@ -172,6 +172,16 @@ class GithubConnectionServiceTest {
     }
 
     @Test
+    void anotherRepositoryCannotTakeTheNameOfAConnectedOne() {
+        long id = connectApp();
+        when(github.probe("acme/app", NEW_TOKEN)).thenReturn(new GithubClient.Repository(99, "acme/app", "main"));
+
+        assertThatThrownBy(() -> service.connect(admin, "APP", new ConnectRepositoryCommand("acme/app", NEW_TOKEN)))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("Another GitHub repository");
+        assertThat(service.list(admin, "APP").repositories()).extracting(ConnectionView::id).containsExactly(id);
+    }
+
+    @Test
     void aDisconnectDuringTheTokenCheckWinsOverTheReplacement() {
         long id = connectApp();
         when(github.probe("Acme/App", NEW_TOKEN)).thenAnswer(invocation -> {

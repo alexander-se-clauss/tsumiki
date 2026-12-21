@@ -50,7 +50,7 @@ const ERROR_TEXTS: Record<NonNullable<ConnectionView['errorCode']>, string> = {
   UPSTREAM: 'GitHub answered with an error.',
   KEY: 'The stored token cannot be decrypted with the server key. Replace the token.',
   IDENTITY:
-    'The repository on GitHub is no longer the connected one. Disconnect and connect again.',
+    'The repository on GitHub is no longer the connected one. Disconnect, then connect the new one under the same name.',
 }
 
 type OpenDialog =

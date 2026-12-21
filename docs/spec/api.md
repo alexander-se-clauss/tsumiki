@@ -209,6 +209,13 @@ snapshots connected again after successful import. Manual sync makes the connect
 due now, also when it is paused or backing off, except before a pending GitHub rate
 limit deadline.
 
+Connecting reconnects the row with the same GitHub repository ID, else it creates
+one. Another repository ID connected under the same name is an identity mismatch
+(409); a disconnected one does not block. So after IDENTITY (repository deleted and
+recreated, or replaced under the same name) disconnect, then connect the name again:
+the new repository gets its own row (201) and a full import, while the pull requests
+of the old one keep their links and stay disconnected.
+
 ## GitHub synchronization
 
 1. On connect or reconnect import every page of open, closed and merged PRs.
