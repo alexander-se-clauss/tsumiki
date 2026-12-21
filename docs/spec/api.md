@@ -194,9 +194,10 @@ server key. Never expose token material or upstream error bodies.
 
 Accept exactly two ASCII path segments (owner and repository, letters, digits,
 hyphen, underscore or dot, excluding dot segments). Reject blank tokens.
-Validate metadata, PR and Checks read access on test and again before saving:
-`GET /repos/{owner}/{repo}` (ID, canonical name, default branch), `GET .../pulls?state=all&per_page=1`
-and `GET .../commits/{default branch}/check-runs?per_page=1` (409 for an empty repository passes).
+Validate metadata and PR read access on test and again before saving:
+`GET /repos/{owner}/{repo}` (ID, canonical name, default branch) and `GET .../pulls?state=all&per_page=1`.
+Check runs are not validated: fine-grained tokens have no permission for them, and
+access to those of private repositories is unverified.
 Redirects (renamed repositories) are not followed and count as missing access.
 Reject invalid inputs or access with sanitized 400, duplicate active connection,
 identity mismatch or inactive sync/rotation with 409, unavailable key or transient

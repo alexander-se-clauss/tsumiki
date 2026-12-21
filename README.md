@@ -96,7 +96,7 @@ On GitHub, create a [fine-grained personal access token](https://github.com/sett
 - **Repository permissions**: *Pull requests: Read-only*. GitHub adds *Metadata: Read-only* itself. Nothing else, and no write access.
 - **Expiration**: note the date, and [replace the token](#replace-disconnect-reconnect) before it.
 
-CI state comes from GitHub check runs, for which fine-grained tokens have no permission of their own. Reading them is not yet verified for private repositories; if GitHub refuses it, the connection test fails.
+CI state comes from GitHub check runs, for which fine-grained tokens have no permission of their own. Reading them is not yet verified for private repositories, and the connection test does not check it. If GitHub refuses it, pull requests are still imported, but polling then pauses with the error *The token cannot read this repository or its pull requests*.
 
 ### 3. Connect the repository
 
