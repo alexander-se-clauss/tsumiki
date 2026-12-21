@@ -81,6 +81,26 @@ class GithubClientTest {
     }
 
     @Test
+    void readsPagesOfCheckRunsAndNoneForACommitGithubDoesNotKnow() {
+        String checkRuns = REPOSITORY + "/commits/abc/check-runs?filter=latest&per_page=100&page=";
+        expect(checkRuns + 1).andRespond(withSuccess("""
+                {"total_count":101,"check_runs":[
+                  {"id":1,"name":"build","status":"completed","conclusion":"success"},
+                  {"id":2,"name":"test","status":"in_progress","conclusion":null}]}""", MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.LINK, "<https://evil.example/?page=2>; rel=\"next\""));
+        expect(checkRuns + 2).andRespond(withSuccess("{\"total_count\":101,\"check_runs\":[]}", MediaType.APPLICATION_JSON));
+        expect(checkRuns + 1).andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .contentType(MediaType.APPLICATION_JSON).body("{\"message\":\"No commit found for SHA: abc\"}"));
+
+        assertThat(client.checkRuns("Acme/App", TOKEN, "abc", 1)).isEqualTo(new GithubClient.CheckRunPage(List.of(
+                new GithubClient.CheckRun("completed", "success"), new GithubClient.CheckRun("in_progress", null)), false));
+        GithubClient.CheckRunPage none = new GithubClient.CheckRunPage(List.of(), true);
+        assertThat(client.checkRuns("Acme/App", TOKEN, "abc", 2)).isEqualTo(none);
+        assertThat(client.checkRuns("Acme/App", TOKEN, "abc", 1)).isEqualTo(none);
+        server.verify();
+    }
+
+    @Test
     void rateLimitsCarryGithubsDeadline() {
         expect(REPOSITORY).andRespond(withStatus(HttpStatus.FORBIDDEN)
                 .header("x-ratelimit-remaining", "0").header("x-ratelimit-reset", "1797250000"));

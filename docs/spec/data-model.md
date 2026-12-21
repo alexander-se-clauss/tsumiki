@@ -98,8 +98,9 @@ create index ix_comment_ticket on comment (ticket_id, created_at);
 ## GitHub additions
 
 Use new Flyway migrations in dependency order. DEMO-43 adds the author flag,
-PR snapshots and links. DEMO-53 adds the connection table. IDs from GitHub
-are scoped by project so two connections never share mutable snapshots.
+PR snapshots and links. DEMO-53 adds the connection table. DEMO-47
+adds `checks_due`. IDs from GitHub are scoped by project so two connections
+never share mutable snapshots.
 
 ```sql
 alter table app_user add column github_author boolean not null default false;
@@ -120,6 +121,7 @@ create table pull_request (
   base_ref text not null,
   head_sha text not null,
   checks text not null check (checks in ('NONE','PENDING','SUCCESS','FAILURE')),
+  checks_due boolean not null default true,
   disconnected boolean not null default false,
   updated_at timestamptz not null,
   merged_at timestamptz,
@@ -160,6 +162,9 @@ create unique index uq_project_repository on github_connection (project_id, lowe
 - Repository ID is GitHub's numeric ID. Store canonical full name and derive
   the HTTPS PR URL. PR timestamps come from GitHub. Links require equal project
   IDs. Add links once and retain them through renames and disconnection.
+- `checks_due` marks heads whose check runs must still be read after closing; open
+  PRs are always read. Set it on insert, a new SHA, a state change, disconnect and
+  import. Reading the checks clears it unless they are pending.
 - A null ciphertext means disconnected. Erase both secret fields and cancel
   scheduling on disconnect. Increment generation on disconnect, reconnect and
   rotation. Reconnect reuses the row and clears baseline and cursor. Rotation

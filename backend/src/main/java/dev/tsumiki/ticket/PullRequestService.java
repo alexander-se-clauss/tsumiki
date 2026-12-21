@@ -47,8 +47,9 @@ public class PullRequestService {
 
     /**
      * Stores the snapshot unless the stored one is newer, and links the tickets of the project its
-     * title and head ref reference. A new head commit resets the checks to NONE. Each new link is
-     * logged once as a SYSTEM comment of the GitHub author; existing links are kept.
+     * title and head ref reference. A new head commit resets the checks to NONE; a new head or state
+     * makes them due. Each new link is logged once as a SYSTEM comment of the GitHub author; existing
+     * links are kept.
      */
     @Transactional
     public PullRequestUpsert upsert(long projectId, PullRequestSnapshot snapshot) {
@@ -64,6 +65,10 @@ public class PullRequestService {
         } else if (!pullRequest.getHeadSha().equals(snapshot.headSha())) {
             pullRequest.setHeadSha(snapshot.headSha());
             pullRequest.setChecks(CheckState.NONE);
+            pullRequest.setChecksDue(true);
+        }
+        if (snapshot.state() != previousState) {
+            pullRequest.setChecksDue(true);
         }
         pullRequest.setRepository(snapshot.repository());
         pullRequest.setTitle(snapshot.title());
@@ -84,11 +89,29 @@ public class PullRequestService {
 
     /**
      * Marks the pull requests of a repository in the project as disconnected, or connected again.
-     * Snapshots and links are kept either way.
+     * Snapshots and links are kept either way; the checks of all of them become due.
      */
     @Transactional
     public void setDisconnected(long projectId, long repositoryId, boolean disconnected) {
         pullRequests.setDisconnected(projectId, repositoryId, disconnected);
+    }
+
+    /**
+     * The distinct head commits of the repository whose checks have to be read: those of linked pull
+     * requests that are open, or closed with checks not read yet or still pending.
+     */
+    @Transactional(readOnly = true)
+    public List<String> headsToCheck(long projectId, long repositoryId) {
+        return pullRequests.findHeadsToCheck(projectId, repositoryId);
+    }
+
+    /**
+     * Stores the result of a head commit for the pull requests of the repository that still have
+     * exactly this head. Pending checks stay due.
+     */
+    @Transactional
+    public void setChecks(long projectId, long repositoryId, String headSha, CheckState checks) {
+        pullRequests.setChecks(projectId, repositoryId, headSha, checks, checks == CheckState.PENDING);
     }
 
     /** The pull requests linked to each of the tickets in view order, loaded in one query. */

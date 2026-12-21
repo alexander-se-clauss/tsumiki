@@ -1,5 +1,6 @@
 package dev.tsumiki.github;
 
+import dev.tsumiki.ticket.CheckState;
 import dev.tsumiki.ticket.PullRequestService;
 import dev.tsumiki.ticket.PullRequestSnapshot;
 import dev.tsumiki.ticket.PullRequestState;
@@ -7,8 +8,10 @@ import dev.tsumiki.ticket.TicketService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -21,11 +24,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Polls the pull requests of connected repositories (docs/spec/api.md, GitHub synchronization). The
- * scheduler scans for due connections at startup and every few seconds; {@link #wake()} scans at
- * once. One poll runs at a time, so each connection is synced by one run at a time. Calls to GitHub
- * run outside of transactions; every write locks the connection and rechecks its generation, so a
- * disconnect or token change during a run discards the rest of the run.
+ * Polls the pull requests of connected repositories and the check runs of their head commits
+ * (docs/spec/api.md, GitHub synchronization). The scheduler scans for due connections at startup and
+ * every few seconds; {@link #wake()} scans at once. One poll runs at a time, so each connection is
+ * synced by one run at a time. Calls to GitHub run outside of transactions; every write locks the
+ * connection and rechecks its generation, so a disconnect or token change during a run discards the
+ * rest of the run.
  */
 @Slf4j
 @Component
@@ -35,6 +39,7 @@ class GithubSync {
     /** Time between two successful runs of a connection. */
     static final Duration INTERVAL = Duration.ofMinutes(1);
     private static final long MAX_BACKOFF_MINUTES = 15;
+    private static final Set<String> PASSED = Set.of("success", "neutral", "skipped");
 
     private final GithubConnectionRepository connections;
     private final GithubClient github;
@@ -95,7 +100,9 @@ class GithubSync {
             if (repository.id() != run.repositoryId) {
                 throw new GithubException(ErrorCode.IDENTITY);
             }
-            scan(run, repository, token);
+            if (scan(run, repository, token) && readChecks(run, repository.fullName(), token)) {
+                succeed(run);
+            }
         } catch (GithubException e) {
             fail(run, e.code(), e.retryAt());
         } catch (RuntimeException e) {
@@ -107,9 +114,10 @@ class GithubSync {
     /**
      * Reads pages until the last one or, with a cursor, until a page reaches pull requests updated
      * before the cursor (equal timestamps are read again). Stores each page as it arrives; only a
-     * complete scan advances the cursor, and the first one sets the baseline.
+     * complete scan advances the cursor, and the first one sets the baseline. False if the run is
+     * no longer current.
      */
-    private void scan(Run run, GithubClient.Repository source, String token) {
+    private boolean scan(Run run, GithubClient.Repository source, String token) {
         String repository = source.fullName();
         Instant since = run.baselineAt == null ? null : run.cursorAt;
         Instant started = null;
@@ -124,33 +132,72 @@ class GithubSync {
                     ticketService.syncPullRequest(run.projectId, snapshot(run.repositoryId, repository, pullRequest),
                             connection.getBaselineAt(), source.defaultBranch())));
             if (!written) {
-                return;
+                return false;
             }
             if (result.last() || crossed) {
-                complete(run, repository, started, result.serverTime());
-                return;
+                return completeScan(run, repository, started, result.serverTime());
             }
         }
     }
 
-    private void complete(Run run, String repository, Instant started, Instant finished) {
-        write(run, connection -> {
+    private boolean completeScan(Run run, String repository, Instant started, Instant finished) {
+        return write(run, connection -> {
             boolean imported = connection.getBaselineAt() == null;
             if (imported) {
                 connection.setBaselineAt(finished);
             }
-            Instant now = clock.instant();
             connection.setRepository(repository);
             connection.setCursorAt(started);
-            connection.setLastSuccessAt(now);
-            connection.setNextAttemptAt(now.plus(INTERVAL));
-            connection.setFailures(0);
-            connection.setErrorCode(null);
             if (imported) {
                 // after a reconnect the kept pull requests are up to date again; last, since the
                 // bulk update writes and detaches the connection
                 pullRequestService.setDisconnected(run.projectId, run.repositoryId, false);
             }
+        });
+    }
+
+    /**
+     * Reads the check runs of every head commit that needs it, once per commit, also if its pull
+     * requests did not change. A failure keeps the results stored so far and does not undo the
+     * completed scan. False if the run is no longer current.
+     */
+    private boolean readChecks(Run run, String repository, String token) {
+        for (String sha : pullRequestService.headsToCheck(run.projectId, run.repositoryId)) {
+            List<GithubClient.CheckRun> checkRuns = new ArrayList<>();
+            GithubClient.CheckRunPage result;
+            int page = 1;
+            do {
+                result = github.checkRuns(repository, token, sha, page++);
+                checkRuns.addAll(result.checkRuns());
+            } while (!result.last());
+            CheckState checks = aggregate(checkRuns);
+            if (!write(run, connection -> pullRequestService.setChecks(run.projectId, run.repositoryId, sha, checks))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Failure wins over unfinished runs, which win over success; every unknown conclusion is a failure. */
+    private static CheckState aggregate(List<GithubClient.CheckRun> checkRuns) {
+        CheckState checks = checkRuns.isEmpty() ? CheckState.NONE : CheckState.SUCCESS;
+        for (GithubClient.CheckRun checkRun : checkRuns) {
+            if (!"completed".equals(checkRun.status())) {
+                checks = CheckState.PENDING;
+            } else if (!PASSED.contains(String.valueOf(checkRun.conclusion()))) {
+                return CheckState.FAILURE;
+            }
+        }
+        return checks;
+    }
+
+    private void succeed(Run run) {
+        write(run, connection -> {
+            Instant now = clock.instant();
+            connection.setLastSuccessAt(now);
+            connection.setNextAttemptAt(now.plus(INTERVAL));
+            connection.setFailures(0);
+            connection.setErrorCode(null);
         });
     }
 
