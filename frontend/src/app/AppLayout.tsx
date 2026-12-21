@@ -137,6 +137,8 @@ function Sidebar() {
       // On the Tickets tab already, keep its filters.
       const search = page === 'tickets' ? location.search : ''
       navigate({ pathname: `/p/${current}/tickets`, search }, { state: { focusSearch: true } })
+    } else if (location.pathname === '/') {
+      navigate({ search: location.search }, { state: { focusSearch: true } })
     }
   })
 

@@ -48,7 +48,7 @@ Plain, clean, text first, icons only where they help, standard MUI forms. Deskto
 | Screen | Content |
 |---|---|
 | Login | Login and password |
-| Projects | List of the user's projects, create project |
+| Projects | The user's projects as cards of equal size (key, name, start of the description, active sprint), search by key or name, create project |
 | Board | Active sprint, one lane per status, cards can be dragged between lanes |
 | Backlog | Backlog and planned/active sprints as sections, drag tickets to plan, create and start/complete sprints |
 | Epics | List of epics with progress, create epic |
