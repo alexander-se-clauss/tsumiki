@@ -45,6 +45,23 @@ describe('board tab', () => {
     )
   })
 
+  it('highlights progress and reveals sprint details on demand', async () => {
+    server.use(...boardHandlers([active], [ticket({ status: 'DONE', sprintId: 1 })]))
+    const user = userEvent.setup()
+    renderApp('/p/APP/board')
+
+    expect(await screen.findByText('1/1 done')).toBeVisible()
+    expect(screen.queryByText('Ship login')).toBeNull()
+    const details = screen.getByRole('button', { name: 'Sprint details' })
+    await user.click(details)
+    const dialog = screen.getByRole('dialog', { name: 'Sprint details' })
+    expect(within(dialog).getByText('Ship login')).toBeVisible()
+    expect(within(dialog).getByText(/1.* – .*14/)).toBeVisible()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
+    expect(details).toHaveFocus()
+  })
+
   it('shows the sprint in status lanes and filters the cards', async () => {
     server.use(
       ...boardHandlers(
@@ -73,7 +90,6 @@ describe('board tab', () => {
     renderApp('/p/APP/board')
 
     expect(await screen.findByText('APP-1')).toBeInTheDocument()
-    expect(screen.getByText('Ship login')).toBeInTheDocument()
     expect(screen.getByText(/0\/3 done/)).toBeInTheDocument()
     expect(lane('In progress').getByText('APP-1')).toBeInTheDocument()
     expect(lane('In progress').getByText('2/3')).toBeInTheDocument()
@@ -85,6 +101,7 @@ describe('board tab', () => {
     expect(screen.getByRole('combobox', { name: 'Assignee' })).toHaveTextContent('Me')
     expect(screen.queryByText('APP-2')).not.toBeInTheDocument()
     expect(screen.getByText('APP-3')).toBeInTheDocument()
+    expect(screen.getByText('0/3 done')).toBeVisible()
 
     await user.click(screen.getByLabelText('Only my tickets'))
     await user.type(screen.getByRole('textbox', { name: 'Search' }), 'log')
