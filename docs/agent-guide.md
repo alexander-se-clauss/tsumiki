@@ -70,3 +70,10 @@ Per-project details belong in the project description, the project briefing: `ne
 Work is tracked in Tsumiki, project `APP`, through the `tsumiki` MCP tools.
 Run these checks before handing a ticket off to REVIEW: `npm run lint && npm test`.
 ```
+
+Agents hand tickets off in REVIEW and never set DONE. With GitHub sync enabled,
+an authorized merge into the default branch can complete review automatically.
+On the first poll that sees the merge, Tsumiki completes only tickets still in
+REVIEW whose keys appear in the PR title or source branch. Initial and reconnect
+imports establish a baseline without completing tickets. Moving a ticket back
+to REVIEW does not replay a merge.

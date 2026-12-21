@@ -3,6 +3,7 @@ package dev.tsumiki.github;
 import dev.tsumiki.ticket.PullRequestService;
 import dev.tsumiki.ticket.PullRequestSnapshot;
 import dev.tsumiki.ticket.PullRequestState;
+import dev.tsumiki.ticket.TicketService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -39,6 +40,7 @@ class GithubSync {
     private final GithubClient github;
     private final TokenCipher cipher;
     private final PullRequestService pullRequestService;
+    private final TicketService ticketService;
     private final TransactionTemplate transactions;
     private final TaskScheduler scheduler;
     private final Clock clock;
@@ -93,7 +95,7 @@ class GithubSync {
             if (repository.id() != run.repositoryId) {
                 throw new GithubException(ErrorCode.IDENTITY);
             }
-            scan(run, repository.fullName(), token);
+            scan(run, repository, token);
         } catch (GithubException e) {
             fail(run, e.code(), e.retryAt());
         } catch (RuntimeException e) {
@@ -107,7 +109,8 @@ class GithubSync {
      * before the cursor (equal timestamps are read again). Stores each page as it arrives; only a
      * complete scan advances the cursor, and the first one sets the baseline.
      */
-    private void scan(Run run, String repository, String token) {
+    private void scan(Run run, GithubClient.Repository source, String token) {
+        String repository = source.fullName();
         Instant since = run.baselineAt == null ? null : run.cursorAt;
         Instant started = null;
         for (int page = 1; ; page++) {
@@ -118,7 +121,8 @@ class GithubSync {
             boolean crossed = since != null
                     && result.pullRequests().stream().anyMatch(pullRequest -> pullRequest.updatedAt().isBefore(since));
             boolean written = write(run, connection -> result.pullRequests().forEach(pullRequest ->
-                    pullRequestService.upsert(run.projectId, snapshot(run.repositoryId, repository, pullRequest))));
+                    ticketService.syncPullRequest(run.projectId, snapshot(run.repositoryId, repository, pullRequest),
+                            connection.getBaselineAt(), source.defaultBranch())));
             if (!written) {
                 return;
             }
