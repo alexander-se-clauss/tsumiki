@@ -107,6 +107,76 @@ class GithubSyncTest {
     }
 
     @Test
+    void catchesUpOnceUsingOnlyCurrentKeysAndReviewStatus() {
+        jdbc.sql("update ticket set status = 'REVIEW' where number in (1, 2)").update();
+        connect("APP");
+        pages(page(T0, true, open(1, "APP-3", "work", T0, false)));
+        sync.poll();
+
+        now = T0.plus(Duration.ofDays(2));
+        pages(page(now, true, merged(1, "APP-1", "APP-2", now), merged(2, "APP-3", "work", now)));
+        sync.poll();
+        assertThat(links()).containsExactlyInAnyOrder(tuple(3, 1L), tuple(1, 1L), tuple(2, 1L), tuple(3, 2L));
+        assertThat(data.count("ticket", "status = 'DONE' and number in (1, 2)")).isEqualTo(2);
+        assertThat(data.count("ticket", "status = 'BACKLOG' and number = 3")).isOne();
+
+        jdbc.sql("update ticket set status = 'REVIEW', version = version + 1").update();
+        now = now.plus(GithubSync.INTERVAL);
+        sync.poll();
+        now = now.plus(GithubSync.INTERVAL);
+        pages(page(now, true, merged(1, "APP-3", "work", now)));
+        sync.poll();
+        entityManager.flush();
+        assertThat(data.count("ticket", "status = 'REVIEW'")).isEqualTo(3);
+        assertThat(jdbc.sql("""
+                        select t.number, c.body from comment c join ticket t on t.id = c.ticket_id
+                        join app_user u on u.id = c.author_id
+                        where u.github_author and c.kind = 'SYSTEM' and c.body not like 'Pull request linked:%'""")
+                .query((rs, n) -> tuple(rs.getInt(1), rs.getString(2))).list()).containsExactlyInAnyOrder(
+                tuple(1, "Status: REVIEW → DONE"), tuple(1, "Pull request merged: Acme/App#1"),
+                tuple(2, "Status: REVIEW → DONE"), tuple(2, "Pull request merged: Acme/App#1"));
+    }
+
+    @Test
+    void firstSeenMergesRequireCompletedBaselineStrictCutoffAndCurrentDefaultBase() {
+        jdbc.sql("update ticket set status = 'REVIEW'").update();
+        connect("APP");
+        pages(page(T0, true, merged(1, "APP-1", "work", T0)));
+        sync.poll();
+        now = T0.plus(GithubSync.INTERVAL);
+        when(github.repository("Acme/App", TOKEN)).thenReturn(new GithubClient.Repository(42, "Acme/App", "release"));
+        pages(page(now, true, merged(2, "APP-2", "work", now)));
+        sync.poll();
+        now = now.plus(GithubSync.INTERVAL);
+        when(github.repository("Acme/App", TOKEN)).thenReturn(APP);
+        pages(page(now, true, merged(2, "APP-2", "work", now), merged(3, "APP-1", "work", T0),
+                merged(4, "APP-3", "work", now)));
+        sync.poll();
+        entityManager.flush();
+        assertThat(data.count("ticket", "status = 'REVIEW' and number in (1, 2)")).isEqualTo(2);
+        assertThat(data.count("ticket", "status = 'DONE' and number = 3")).isOne();
+    }
+
+    @Test
+    void rechecksReviewAfterAnotherWriterChangesACachedTicketAndIgnoresRemovedKeys() {
+        jdbc.sql("update ticket set status = 'REVIEW'").update();
+        connect("APP");
+        pages(page(T0, true, open(1, "APP-1 APP-2", "work", T0, false)));
+        sync.poll();
+        entityManager.flush();
+        // Simulate a competing update behind the persistence context used by the poll.
+        jdbc.sql("update ticket set status = 'IN_PROGRESS', version = version + 1 where number = 1").update();
+        now = now.plus(GithubSync.INTERVAL);
+        pages(page(now, true, merged(1, "APP-1", "work", now)));
+        sync.poll();
+        assertThat(links()).containsExactlyInAnyOrder(tuple(1, 1L), tuple(2, 1L));
+        assertThat(data.count("pull_request", "state = 'MERGED'")).isOne();
+        assertThat(data.count("ticket", "status = 'IN_PROGRESS' and number = 1")).isOne();
+        assertThat(data.count("ticket", "status = 'REVIEW' and number = 2")).isOne();
+        assertThat(data.count("comment", "kind = 'SYSTEM'")).isEqualTo(2);
+    }
+
+    @Test
     void importsAllPagesOnceAndSetsBaselineAndCursorFromGithubTime() {
         long id = connect("APP");
         Instant s1 = T0.minusSeconds(5);
@@ -199,6 +269,7 @@ class GithubSyncTest {
 
     @Test
     void aReconnectImportsEverythingAgainAndMarksKeptPullRequestsConnected() {
+        jdbc.sql("update ticket set status = 'REVIEW'").update();
         long id = connect("APP");
         pages(page(T0, true, open(1, "APP-1", "a", T0, false)));
         sync.poll();
@@ -206,7 +277,7 @@ class GithubSyncTest {
         assertThat(data.count("pull_request", "disconnected")).isOne();
 
         now = T0.plus(Duration.ofHours(1));
-        pages(page(now, true, open(1, "APP-1 Done", "a", now, false)));
+        pages(page(now, true, merged(1, "APP-1 Done", "a", now)));
         connect("APP");
         sync.poll();
 

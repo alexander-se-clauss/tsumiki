@@ -15,7 +15,10 @@ import dev.tsumiki.sprint.SprintService;
 import dev.tsumiki.sprint.SprintState;
 import dev.tsumiki.user.UserRef;
 import dev.tsumiki.user.UserService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -25,6 +28,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -50,6 +54,7 @@ public class TicketService {
             List.of(TicketStatus.DRAFT, TicketStatus.ANALYSIS, TicketStatus.IN_PROGRESS);
     private static final String NONE = "none";
 
+    private final EntityManager entityManager;
     private final TicketRepository tickets;
     private final CommentRepository comments;
     private final PullRequestService pullRequestService;
@@ -58,6 +63,33 @@ public class TicketService {
     private final SprintService sprintService;
     private final UserService userService;
     private final Clock clock;
+
+    /** Called by GitHub sync under the active connection lock. Only the first merged snapshot can complete work. */
+    @Transactional
+    public void syncPullRequest(long projectId, PullRequestSnapshot snapshot, @Nullable Instant baseline,
+            String defaultBranch) {
+        PullRequestUpsert result = pullRequestService.upsert(projectId, snapshot);
+        if (result.stale() || result.previousState() == PullRequestState.MERGED
+                || snapshot.state() != PullRequestState.MERGED || baseline == null
+                || snapshot.mergedAt() == null || !snapshot.mergedAt().isAfter(baseline)
+                || !snapshot.baseRef().equals(defaultBranch)) {
+            return;
+        }
+        ProjectRef project = projectService.ref(projectId);
+        for (String key : result.ticketKeys()) {
+            TicketEntity ticket = lookup.ticket(project, key);
+            // Linking may already have loaded this ticket into the persistence context.
+            entityManager.refresh(ticket, LockModeType.PESSIMISTIC_WRITE);
+            if (ticket.getStatus() == TicketStatus.REVIEW) {
+                long authorId = userService.githubAuthor().id();
+                Snapshot before = Snapshot.of(ticket);
+                ticket.setStatus(TicketStatus.DONE);
+                ticket.setUpdatedAt(clock.instant());
+                logChanges(authorId, project, before, ticket);
+                addSystemComment(authorId, ticket, "Pull request merged: " + snapshot.repository() + "#" + snapshot.number());
+            }
+        }
+    }
 
     @Transactional
     public TicketDetail create(Actor actor, String projectKey, CreateTicketCommand command) {
@@ -136,7 +168,7 @@ public class TicketService {
             }
         }
         ticket.setUpdatedAt(clock.instant());
-        logChanges(actor, project, before, ticket);
+        logChanges(actor.userId(), project, before, ticket);
         return toDetail(project, ticket);
     }
 
@@ -162,7 +194,7 @@ public class TicketService {
             ticket.setStatus(command.status());
         }
         ticket.setUpdatedAt(clock.instant());
-        logChanges(actor, project, before, ticket);
+        logChanges(actor.userId(), project, before, ticket);
         return toDetail(project, ticket);
     }
 
@@ -368,22 +400,22 @@ public class TicketService {
         }
     }
 
-    private void logChanges(Actor actor, ProjectRef project, Snapshot before, TicketEntity ticket) {
+    private void logChanges(long actorId, ProjectRef project, Snapshot before, TicketEntity ticket) {
         if (before.status() != ticket.getStatus()) {
-            addSystemComment(actor.userId(), ticket, "Status: " + before.status() + " → " + ticket.getStatus());
+            addSystemComment(actorId, ticket, "Status: " + before.status() + " → " + ticket.getStatus());
         }
         if (!Objects.equals(before.assigneeId(), ticket.getAssigneeId())) {
             Map<Long, UserRef> users = userService.findRefs(
                     Stream.of(before.assigneeId(), ticket.getAssigneeId()).filter(Objects::nonNull).toList());
-            addSystemComment(actor.userId(), ticket, "Assignee: " + login(users, before.assigneeId())
+            addSystemComment(actorId, ticket, "Assignee: " + login(users, before.assigneeId())
                     + " → " + login(users, ticket.getAssigneeId()));
         }
         if (!Objects.equals(before.epicId(), ticket.getEpicId())) {
-            addSystemComment(actor.userId(), ticket, "Epic: " + epicKey(project, before.epicId())
+            addSystemComment(actorId, ticket, "Epic: " + epicKey(project, before.epicId())
                     + " → " + epicKey(project, ticket.getEpicId()));
         }
         if (!Objects.equals(before.sprintId(), ticket.getSprintId())) {
-            addSystemComment(actor.userId(), ticket, sprintComment(ticket.getSprintId()));
+            addSystemComment(actorId, ticket, sprintComment(ticket.getSprintId()));
         }
     }
 
