@@ -104,10 +104,35 @@ class GithubClient {
         if (pullRequests == null) {
             throw new GithubException(ErrorCode.UPSTREAM);
         }
-        String link = response.getHeaders().getFirst(HttpHeaders.LINK);
         long date = response.getHeaders().getDate();
-        return new PullRequestPage(pullRequests, link == null || !link.contains("rel=\"next\""),
+        return new PullRequestPage(pullRequests, isLast(response.getHeaders()),
                 date < 0 ? clock.instant() : Instant.ofEpochMilli(date));
+    }
+
+    /** One page (from 1) of the latest check runs of a commit, 100 per page. */
+    CheckRunPage checkRuns(String repository, String token, String sha, int page) {
+        String[] name = repository.split("/");
+        ResponseEntity<CheckRuns> response = call(() -> rest.get()
+                .uri("/repos/{owner}/{repo}/commits/{sha}/check-runs?filter=latest&per_page=100&page={page}",
+                        name[0], name[1], sha, page)
+                .headers(headers -> headers.setBearerAuth(token))
+                .retrieve()
+                // GitHub no longer has the commit, so it has no check runs either
+                .onStatus(status -> status.value() == HttpStatus.UNPROCESSABLE_CONTENT.value(), (request, answer) -> { })
+                .toEntity(CheckRuns.class));
+        if (response.getStatusCode().value() == HttpStatus.UNPROCESSABLE_CONTENT.value()) {
+            return new CheckRunPage(List.of(), true);
+        }
+        CheckRuns body = response.getBody();
+        if (body == null || body.checkRuns() == null) {
+            throw new GithubException(ErrorCode.UPSTREAM);
+        }
+        return new CheckRunPage(body.checkRuns(), isLast(response.getHeaders()));
+    }
+
+    private static boolean isLast(HttpHeaders headers) {
+        String link = headers.getFirst(HttpHeaders.LINK);
+        return link == null || !link.contains("rel=\"next\"");
     }
 
     private static <T> T call(Supplier<T> request) {
@@ -179,6 +204,17 @@ class GithubClient {
             Ref base,
             @JsonProperty("updated_at") Instant updatedAt,
             @JsonProperty("merged_at") @Nullable Instant mergedAt) {
+    }
+
+    /** Check runs of one page. */
+    record CheckRunPage(List<CheckRun> checkRuns, boolean last) {
+    }
+
+    private record CheckRuns(@JsonProperty("check_runs") @Nullable List<CheckRun> checkRuns) {
+    }
+
+    /** A check run; {@code conclusion} is only set once {@code status} is {@code completed}. */
+    record CheckRun(String status, @Nullable String conclusion) {
     }
 
     /** A branch of a pull request and its commit. */
