@@ -2,11 +2,12 @@ import { DragDropContext, type DropResult } from '@hello-pangea/dnd'
 import {
   Box,
   Button,
+  Chip,
   FormControlLabel,
   Link,
   Stack,
   Switch,
-  Tooltip,
+  Popover,
   Typography,
 } from '@mui/material'
 import type { SerializedError } from '@reduxjs/toolkit'
@@ -106,27 +107,54 @@ function SprintBoard({ projectKey, sprint, plannedSprints }: Props) {
 
   const items = data?.items ?? []
   const done = items.filter((t) => t.status === 'DONE').length
-  const meta = [
-    sprintDates(sprint),
-    sprint.endDate && daysLeft(sprint.endDate),
-    data && `${done}/${items.length} done`,
-  ].filter(Boolean)
+  const dates = sprintDates(sprint)
+  const [detailsAnchor, setDetailsAnchor] = useState<HTMLButtonElement | null>(null)
 
   return (
     <>
       <PageHeader
         title={sprint.name}
         meta={
-          <Stack direction="row" sx={{ gap: 1.5, alignItems: 'baseline', minWidth: 0 }}>
-            <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
-              {meta.join(' · ')}
-            </Box>
-            {sprint.goal && (
-              <Tooltip title={sprint.goal}>
-                <Typography noWrap sx={{ color: 'text.primary', minWidth: 0 }}>
-                  {sprint.goal}
-                </Typography>
-              </Tooltip>
+          <Stack direction="row" sx={{ gap: 1, alignItems: 'center', whiteSpace: 'nowrap' }}>
+            {data && (
+              <Chip
+                size="small"
+                color="success"
+                variant="outlined"
+                label={`${done}/${items.length} done`}
+              />
+            )}
+            {sprint.endDate && <span>{daysLeft(sprint.endDate)}</span>}
+            {(dates || sprint.goal) && (
+              <>
+                <Button
+                  size="small"
+                  aria-label="Sprint details"
+                  aria-expanded={Boolean(detailsAnchor)}
+                  aria-haspopup="dialog"
+                  onClick={(event) => setDetailsAnchor(event.currentTarget)}
+                >
+                  Details
+                </Button>
+                <Popover
+                  open={Boolean(detailsAnchor)}
+                  anchorEl={detailsAnchor}
+                  anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                  onClose={() => setDetailsAnchor(null)}
+                  slotProps={{ paper: { role: 'dialog', 'aria-label': 'Sprint details' } }}
+                >
+                  <Stack spacing={1} sx={{ p: 2, maxWidth: 360, overflowWrap: 'anywhere' }}>
+                    {dates && (
+                      <Typography variant="body2" color="textSecondary">
+                        {dates}
+                      </Typography>
+                    )}
+                    {sprint.goal && (
+                      <Typography sx={{ whiteSpace: 'pre-wrap' }}>{sprint.goal}</Typography>
+                    )}
+                  </Stack>
+                </Popover>
+              </>
             )}
           </Stack>
         }
