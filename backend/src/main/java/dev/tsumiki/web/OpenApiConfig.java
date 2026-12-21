@@ -59,6 +59,24 @@ class OpenApiConfig {
         });
     }
 
+    /** OpenAPI 3.1 requires both type and enum to allow null. */
+    @Bean
+    OpenApiCustomizer nullableEnums() {
+        return api -> {
+            for (Schema<?> schema : api.getComponents().getSchemas().values()) {
+                if (schema.getProperties() == null) {
+                    continue;
+                }
+                for (Schema<?> property : schema.getProperties().values()) {
+                    if (property.getEnum() != null && property.getTypes() != null
+                            && property.getTypes().contains("null") && !property.getEnum().contains(null)) {
+                        property.addEnumItemObject(null);
+                    }
+                }
+            }
+        };
+    }
+
     /** Spring writes the extra problem properties as top-level fields; ours is the {@code errors} map. */
     @Bean
     OpenApiCustomizer problemDetailErrors() {
