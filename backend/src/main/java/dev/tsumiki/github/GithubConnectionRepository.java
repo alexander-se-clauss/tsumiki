@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 
 interface GithubConnectionRepository extends JpaRepository<GithubConnectionEntity, Long> {
 
-    List<GithubConnectionEntity> findByProjectIdOrderByRepositoryAsc(long projectId);
+    List<GithubConnectionEntity> findByProjectIdOrderByRepositoryAscIdAsc(long projectId);
 
     Optional<GithubConnectionEntity> findByIdAndProjectId(long id, long projectId);
 

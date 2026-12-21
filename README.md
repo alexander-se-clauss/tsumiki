@@ -126,7 +126,7 @@ The settings show the last success, the next attempt and the error. Existing lin
 | GitHub rejected the token | It expired or was revoked. *Replace token* |
 | The token cannot read this repository or its pull requests | Check the token's repository and permissions, then *Sync now*, or *Replace token*. If the repository was renamed or moved: *Disconnect*, then *Connect repository* with the new name; the links are kept |
 | The stored token cannot be decrypted with the server key | The key has changed. Restore the old key, restart and *Sync now*, or *Replace token* to store a token under the current key |
-| The repository on GitHub is no longer the connected one | Another repository now has this name. *Disconnect*. It cannot be connected to the same project under that name |
+| The repository on GitHub is no longer the connected one | Another repository now has this name, for example because it was deleted and recreated. *Disconnect*, then *Connect repository* with the same name. The new repository is imported; pull requests of the old one stay on the tickets, marked as disconnected |
 | GitHub rate limit reached | Wait. Tsumiki continues after GitHub's deadline; *Sync now* does not skip it |
 | GitHub was not reachable, GitHub answered with an error | Nothing. Tsumiki retries after 1, 2, 4, 8, then every 15 minutes; *Sync now* retries at once |
 

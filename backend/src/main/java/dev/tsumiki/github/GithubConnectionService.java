@@ -40,7 +40,7 @@ public class GithubConnectionService {
     @Transactional(readOnly = true)
     public RepositoriesView list(Actor actor, String projectKey) {
         long projectId = requireAdmin(actor, projectKey);
-        return new RepositoriesView(cipher.configured(), connections.findByProjectIdOrderByRepositoryAsc(projectId)
+        return new RepositoriesView(cipher.configured(), connections.findByProjectIdOrderByRepositoryAscIdAsc(projectId)
                 .stream().map(this::toView).toList());
     }
 
@@ -52,7 +52,8 @@ public class GithubConnectionService {
 
     /**
      * Connects a repository after checking the token, or reconnects a disconnected connection of
-     * the same GitHub repository, which then imports everything again. Due for sync immediately.
+     * the same GitHub repository, which then imports everything again. Due for sync immediately. A
+     * disconnected connection of another GitHub repository with the same name is left alone.
      */
     public ConnectResult connect(Actor actor, String projectKey, ConnectRepositoryCommand command) {
         long projectId = requireAdmin(actor, projectKey);
@@ -145,10 +146,11 @@ public class GithubConnectionService {
     private ConnectResult store(long projectId, GithubClient.Repository repository, String token) {
         GithubConnectionEntity connection = null;
         for (GithubConnectionEntity match : connections.findLockedMatching(projectId, repository.id(), repository.fullName())) {
-            if (match.getRepositoryId() != repository.id()) {
-                throw new ConflictException("Another GitHub repository was connected as " + match.getRepository());
+            if (match.getRepositoryId() == repository.id()) {
+                connection = match;
+            } else if (match.isConnected()) {
+                throw new ConflictException("Another GitHub repository is connected as " + match.getRepository());
             }
-            connection = match;
         }
         if (connection != null && connection.isConnected()) {
             throw new ConflictException("Repository " + repository.fullName() + " is already connected");

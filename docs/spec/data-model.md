@@ -153,7 +153,8 @@ create table github_connection (
   check ((token_ciphertext is null and nonce is null) or
          (token_ciphertext is not null and nonce is not null and octet_length(nonce) = 12))
 );
-create unique index uq_project_repository on github_connection (project_id, lower(repository));
+create unique index uq_project_repository on github_connection (project_id, lower(repository))
+  where token_ciphertext is not null;
 ```
 
 - The singleton author has display name GitHub and a generated unused login.
@@ -169,6 +170,8 @@ create unique index uq_project_repository on github_connection (project_id, lowe
   scheduling on disconnect. Increment generation on disconnect, reconnect and
   rotation. Reconnect reuses the row and clears baseline and cursor. Rotation
   preserves both. A null baseline requires a full import. See [sync rules](api.md#github-synchronization).
+- Repository names are unique only among connected rows: a disconnected row keeps
+  its name and does not block another repository ID with the same name.
 
 ## Rules not expressible in SQL (enforced in services)
 

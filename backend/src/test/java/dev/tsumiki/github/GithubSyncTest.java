@@ -288,6 +288,32 @@ class GithubSyncTest {
     }
 
     @Test
+    void aRecreatedRepositoryIsImportedAsANewConnectionAfterDisconnectingTheOldOne() {
+        long oldId = connect("APP");
+        pages(page(T0, true, open(1, "APP-1", "a", T0, false)));
+        sync.poll();
+        GithubClient.Repository recreated = new GithubClient.Repository(99, "Acme/App", "main");
+        when(github.repository("Acme/App", TOKEN)).thenReturn(recreated);
+        now = T0.plus(GithubSync.INTERVAL);
+        sync.poll();
+        assertThat(connection(oldId)).containsEntry("error_code", "IDENTITY");
+
+        service.disconnect(admin, "APP", oldId);
+        when(github.probe("acme/app", TOKEN)).thenReturn(recreated);
+        ConnectResult result = service.connect(admin, "APP", new ConnectRepositoryCommand("acme/app", TOKEN));
+        pages(page(now, true, open(1, "APP-2", "b", now, false)));
+        sync.poll();
+
+        assertThat(result.created()).isTrue();
+        assertThat(service.list(admin, "APP").repositories()).extracting(ConnectionView::id, ConnectionView::state)
+                .containsExactly(tuple(oldId, ConnectionState.DISCONNECTED),
+                        tuple(result.connection().id(), ConnectionState.CONNECTED));
+        assertThat(data.count("pull_request", "repository_id = 42 and disconnected and title = 'APP-1'")).isOne();
+        assertThat(data.count("pull_request", "repository_id = 99 and not disconnected and title = 'APP-2'")).isOne();
+        assertThat(links()).containsExactlyInAnyOrder(tuple(1, 1L), tuple(2, 1L));
+    }
+
+    @Test
     void rateLimitDeadlinesHoldEvenForManualSyncsWhileRejectedTokensPauseUntilOne() {
         long id = connect("APP");
         Instant deadline = T0.plus(Duration.ofMinutes(30));
