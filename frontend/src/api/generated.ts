@@ -577,8 +577,8 @@ export type TicketDetail = {
 }
 export type ConnectionView = {
   errorCode:
-    | ('CREDENTIALS' | 'ACCESS' | 'RATE_LIMIT' | 'NETWORK' | 'UPSTREAM' | 'KEY' | 'IDENTITY')
-    | ('CREDENTIALS' | 'ACCESS' | 'RATE_LIMIT' | 'NETWORK' | 'UPSTREAM' | 'KEY' | 'IDENTITY')
+    | ('CREDENTIALS' | 'ACCESS' | 'RATE_LIMIT' | 'NETWORK' | 'UPSTREAM' | 'KEY' | 'IDENTITY' | null)
+    | ('CREDENTIALS' | 'ACCESS' | 'RATE_LIMIT' | 'NETWORK' | 'UPSTREAM' | 'KEY' | 'IDENTITY' | null)
   id: number
   lastSuccessAt: string | null
   nextAttemptAt: string | null

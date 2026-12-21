@@ -3968,7 +3968,7 @@
         "properties" : {
           "errorCode" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "CREDENTIALS", "ACCESS", "RATE_LIMIT", "NETWORK", "UPSTREAM", "KEY", "IDENTITY" ]
+            "enum" : [ "CREDENTIALS", "ACCESS", "RATE_LIMIT", "NETWORK", "UPSTREAM", "KEY", "IDENTITY", null ]
           },
           "id" : {
             "type" : "integer",

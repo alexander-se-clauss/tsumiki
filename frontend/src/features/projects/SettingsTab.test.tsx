@@ -82,7 +82,7 @@ function connection(overrides: Partial<ConnectionView> = {}): ConnectionView {
     state: 'CONNECTED',
     lastSuccessAt: '2026-12-08T10:00:00Z',
     nextAttemptAt: '2026-12-08T10:01:00Z',
-    errorCode: null as unknown as ConnectionView['errorCode'],
+    errorCode: null,
     ...overrides,
   }
 }
